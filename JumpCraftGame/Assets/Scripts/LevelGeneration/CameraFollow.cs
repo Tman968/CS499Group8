@@ -25,6 +25,7 @@ public class CameraFollow : MonoBehaviour
     private float fixedZ = 0f;
     private float groundY = 0f;
     private float yVelocity = 0f;
+    private float baseY = 0f;
     private Camera cam;
     private PlayerMovement playerMovement;
 
@@ -32,6 +33,7 @@ public class CameraFollow : MonoBehaviour
     void Start()
     {
         fixedZ = transform.position.z;
+        baseY = transform.position.y;
         cam = GetComponent<Camera>();
         if (player != null)
         {
@@ -85,7 +87,8 @@ public class CameraFollow : MonoBehaviour
         targetY = Mathf.Min(targetY, player.position.y + cam.orthographicSize - 1f);
         targetY = Mathf.Max(targetY, minY);
 
-        float y = Mathf.SmoothDamp(transform.position.y, targetY, ref yVelocity, verticalSmoothTime);
+        float y = Mathf.SmoothDamp(baseY, targetY, ref yVelocity, verticalSmoothTime);
+        baseY = y;
 
         transform.position = new Vector3(player.position.x, y, fixedZ);
     }

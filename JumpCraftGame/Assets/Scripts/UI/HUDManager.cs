@@ -65,7 +65,7 @@ public class HUDManager : MonoBehaviour
         if (cleanID == "bone" && playerID == 1 && !recipeUnlocked)
         {
             if (ItemNotificationPopup.Instance != null)
-                ItemNotificationPopup.Instance.TriggerPopup("Recipe Book Updated!");
+                ItemNotificationPopup.Instance.TriggerPopup("Recipe Book Updated!", false);
             recipeUnlocked = true;
         }
         else if (cleanID == "skullkey")

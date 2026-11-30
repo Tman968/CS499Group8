@@ -10,11 +10,29 @@ public class PlayerMovement : MonoBehaviour
     public float moveSpeed = 8f;
     public float jumpForce = 12f;
 
+    [Header("Traction")]
+    [Tooltip("How fast the wizard reaches walking speed on solid ground (units/s^2). High, so control stays snappy.")]
+    public float groundAcceleration = 90f;
+    [Tooltip("Steering in the air (units/s^2).")]
+    public float airAcceleration = 45f;
+    [Tooltip("Traction on frost and ice (units/s^2). Low, so the wizard slides and overshoots.")]
+    public float iceAcceleration = 7f;
+    [Tooltip("How fast solid ground stops a shove from wind or a blast (fraction per second). Ice doesn't.")]
+    public float groundDriftDamping = 7f;
+    [Tooltip("Lift from wind and updrafts stops adding upward speed past this (units/s).")]
+    public float maxLiftSpeed = 9f;
+
     private Rigidbody2D rb;
     private WizardAnimator wizard;
     private WandShooter shooter;
     private PlayerHealth health;
     private bool isGrounded = true;
+    private float moveInput;
+    private bool jumpQueued;
+    private float walkVelocity;
+    private readonly RaycastHit2D[] groundHits = new RaycastHit2D[4];
+    private bool wasGrounded = true;
+    private float fallSpeed;    // fastest downward speed since leaving the ground, for the landing sound
 
     public bool IsGrounded => isGrounded;
 

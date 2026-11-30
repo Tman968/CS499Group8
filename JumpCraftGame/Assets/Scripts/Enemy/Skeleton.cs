@@ -287,6 +287,7 @@ public class Skeleton : MonoBehaviour
                            1f, Random.Range(0.45f, 0.8f), 12, Color.white)
                 .Moving(v, 18f, Random.Range(-600f, 600f)).FadingFrom(0.65f);
         }
+        return false;
     }
 
     void Die()
