@@ -90,6 +90,7 @@ public class CameraFollow : MonoBehaviour
         float y = Mathf.SmoothDamp(baseY, targetY, ref yVelocity, verticalSmoothTime);
         baseY = y;
 
-        transform.position = new Vector3(player.position.x, y, fixedZ);
+        // Explosions and lightning strikes shake it (CameraShake).
+        transform.position = new Vector3(player.position.x, y, fixedZ) + CameraShake.Offset;
     }
 }

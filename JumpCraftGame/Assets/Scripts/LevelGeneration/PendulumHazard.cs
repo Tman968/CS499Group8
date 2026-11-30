@@ -59,6 +59,10 @@ public class PendulumHazard : MonoBehaviour, IElementReactive
             new Vector2(-0.62f, -0.45f), new Vector2(-0.4f, -0.85f), new Vector2(0f, -1f),
             new Vector2(0.4f, -0.85f), new Vector2(0.62f, -0.45f), new Vector2(0f, -0.55f),
         };
+        // Dropped loot (materials, skulls) lies where it fell: the blade swings through it rather
+        // than sweeping it off the platform.
+        var itemLayer = LayerMask.NameToLayer("WorldItem");
+        if (itemLayer >= 0) edge.excludeLayers = 1 << itemLayer;
         bladeGo.AddComponent<PendulumBlade>().hazard = hazard;
         hazard.blade = body;
         hazard.glow = ElementLights.MakeLight(bladeGo.transform);

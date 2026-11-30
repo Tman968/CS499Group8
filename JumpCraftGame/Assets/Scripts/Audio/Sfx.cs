@@ -35,7 +35,7 @@ public static class Sfx
         if (under.found)
         {
             if (under.coat == SurfaceCoat.Water) name = "step_water";
-            else if (under.coat == SurfaceCoat.Embers) name = "step_embers";
+            else if (under.coat == SurfaceCoat.Embers || under.coat == SurfaceCoat.Lava) name = "step_embers";
             else if (under.slippery) name = "step_ice";
         }
         Play(name, feet, volume);

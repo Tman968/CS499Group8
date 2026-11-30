@@ -2,12 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// Furnishes each new platform from PlatformGenerator with things the wands can work on: black
-/// puddles (freeze them, boil them, electrify them), rotten crates and bramble thickets (burn
-/// them, blow crates away), swinging pendulum blades (slow them with ice), skeletons, and in some
-/// gaps a dormant rune lift that lightning brings to life.
+/// puddles (freeze them, boil them, electrify them), lava pools (crust them over with ice or
+/// water, or jump them), rotten crates and bramble thickets (burn them, blow crates away),
+/// swinging pendulum axes (slow them with ice), skeletons, and in some gaps a dormant rune lift
+/// that lightning brings to life.
 ///
 /// Platforms are split into three slots so things don't land on top of each other. Everything is
-/// parented to its platform, so it is cleaned up with it.
+/// parented to its platform, so it is cleaned up with it; puddles and lava live in SurfaceGrid,
+/// which ResetForNewLevel clears.
 /// </summary>
 public class LevelDressing : MonoBehaviour
 {
@@ -21,6 +23,8 @@ public class LevelDressing : MonoBehaviour
 
     [Header("Chances per platform")]
     [Range(0f, 1f)] public float puddleChance = 0.35f;
+    [Tooltip("Chance of a lava pool, on platforms that got no puddle.")]
+    [Range(0f, 1f)] public float lavaChance = 0.25f;
     [Range(0f, 1f)] public float crateChance = 0.25f;
     [Range(0f, 1f)] public float brambleChance = 0.15f;
     [Range(0f, 1f)] public float pendulumChance = 0.15f;
@@ -41,6 +45,13 @@ public class LevelDressing : MonoBehaviour
     }
 
     void Start() => EnsureTemplate();
+
+    /// <summary>A new level: ease the player in again, and clear the old level's puddles, lava and ice.</summary>
+    public void ResetForNewLevel()
+    {
+        platformsSeen = 0;
+        SurfaceGrid.ClearAll();
+    }
 
     // Keeps an inactive copy of the scene's skeleton to spawn more from. Made on first use, since
     // PlatformGenerator may furnish its first platforms before this object's Start.
@@ -88,6 +99,17 @@ public class LevelDressing : MonoBehaviour
             var width = Random.Range(1f, Mathf.Min(2.4f, b.size.x - 0.4f));
             var x0 = Random.Range(b.min.x + 0.2f, b.max.x - 0.2f - width);
             SurfaceGrid.AddPuddle(x0, x0 + width, top);
+        }
+        else if (Random.value < lavaChance)
+        {
+            // A pool that fills one slot, short enough to jump, so nothing is placed standing in it.
+            var slot = TakeSlot();
+            if (slot >= 0)
+            {
+                var width = Mathf.Min(slotWidth - 0.3f, Random.Range(1f, 1.8f));
+                var x0 = SlotX(slot) - width * 0.5f;
+                SurfaceGrid.AddLava(x0, x0 + width, top);
+            }
         }
         if (brambleArt != null && Random.value < brambleChance)
         {
@@ -148,4 +170,6 @@ public class LevelDressing : MonoBehaviour
     public void SpawnPendulum(Vector2 surface) => PendulumHazard.Create(bladeArt, surface + new Vector2(0f, 5.2f), 3.2f, null);
 
     public void SpawnLift(Vector2 surface) => RuneLift.Create(liftArt, surface.x, surface.y - 1.5f, surface.y + 3f, null);
+
+    public void SpawnLava(Vector2 surface) => SurfaceGrid.AddLava(surface.x - 0.7f, surface.x + 0.7f, surface.y);
 }

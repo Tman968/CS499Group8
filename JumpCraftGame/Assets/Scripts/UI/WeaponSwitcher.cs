@@ -31,6 +31,9 @@ public class SpriteSwitcher : MonoBehaviour
     public bool IsToggledOn => _isToggledOn;
     public bool IsDefaultImage => !_isToggledOn;
 
+    /// <summary>The orb-firing weapon the wizards hold when it is in hand: the default staff or the skull wand.</summary>
+    public Sprite CurrentHeldWeapon => _isToggledOn && craftedHeldWeapon != null ? craftedHeldWeapon : defaultHeldWeapon;
+
     private void Awake()
     {
         if (Instance == null) Instance = this;
@@ -96,10 +99,19 @@ public class SpriteSwitcher : MonoBehaviour
     {
         if (targetWizardP1 == null || targetWizardP2 == null) ResolveWizards();
 
-        Sprite held = _isToggledOn ? craftedHeldWeapon : defaultHeldWeapon;
+        Sprite held = CurrentHeldWeapon;
         if (held == null) return;
 
-        if (targetWizardP1 != null) targetWizardP1.SetWeapon(held);
-        if (targetWizardP2 != null) targetWizardP2.SetWeapon(held);
+        ApplyHeldWeapon(targetWizardP1, held);
+        ApplyHeldWeapon(targetWizardP2, held);
+    }
+
+    // Only a wizard holding the orb staff changes weapon; one pouring a crafted elemental staff keeps it.
+    private static void ApplyHeldWeapon(WizardAnimator wizard, Sprite held)
+    {
+        if (wizard == null) return;
+        WandBelt belt = wizard.GetComponent<WandBelt>();
+        if (belt != null && !belt.StaffInHand) return;
+        wizard.SetWeapon(held);
     }
 }

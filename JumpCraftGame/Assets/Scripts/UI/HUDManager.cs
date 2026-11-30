@@ -51,6 +51,10 @@ public class HUDManager : MonoBehaviour
         if (cleanID == "raregem" || cleanID == "skeletonitemskull") return "skull";
         if (cleanID == "key" || cleanID == "skull_key" || cleanID == "skullkey") return "skullkey";
 
+        // Crafting materials and elemental staffs: "Ember Core" -> "embercore".
+        string elementalID = ElementalItems.Normalize(cleanID);
+        if (ElementalItems.IsMaterial(elementalID) || ElementalItems.TryGetStaff(elementalID, out _)) return elementalID;
+
         return cleanID;
     }
 
@@ -59,14 +63,24 @@ public class HUDManager : MonoBehaviour
         string cleanID = NormalizeID(id);
         if (string.IsNullOrEmpty(cleanID)) return;
 
+        // A crafted elemental staff goes straight into that player's hand rather than the bag.
+        if (ElementalItems.TryGetStaff(cleanID, out Element staffElement))
+        {
+            UnlockStaff(playerID, staffElement);
+            UpdateUI();
+            return;
+        }
+
         int current = GetItemCount(playerID, cleanID);
         SetItemCountDirect(playerID, cleanID, current + amount);
+        PlayPickupSound(cleanID);
 
         // Notifications & specific item triggers
-        if (cleanID == "bone" && playerID == 1 && !recipeUnlocked)
+        if ((cleanID == "bone" || ElementalItems.IsMaterial(cleanID)) && !recipeUnlocked)
         {
             if (ItemNotificationPopup.Instance != null)
                 ItemNotificationPopup.Instance.TriggerPopup("Recipe Book Updated!", false);
+            Sfx.PlayFlat("recipe_get");
             recipeUnlocked = true;
         }
         else if (cleanID == "skullkey")
@@ -90,6 +104,64 @@ public class HUDManager : MonoBehaviour
 
     public void CollectItem(string id, int amount) { CollectItem(1, id, amount); }
     public void CollectItem(string id) { CollectItem(1, id, 1); }
+
+    // Puts a crafted elemental staff on that player's belt and into their hand.
+    private void UnlockStaff(int playerID, Element element)
+    {
+        WandBelt belt = FindBelt(playerID);
+        if (belt != null) belt.Unlock(element);
+        else Sfx.PlayFlat("weapon_get");
+
+        if (ItemNotificationPopup.Instance != null)
+        {
+            // Kept short to fit the popup: "Fire Staff crafted!" or, in co-op, "P2 got Ice Staff!".
+            string staff = ElementalItems.StaffName(element);
+            ItemNotificationPopup.Instance.TriggerPopup(GameModeManager.IsMultiplayer ? $"P{playerID} got {staff}!" : $"{staff} crafted!");
+        }
+    }
+
+    private static WandBelt FindBelt(int playerID)
+    {
+        foreach (var movement in FindObjectsByType<PlayerMovement>(FindObjectsInactive.Exclude))
+        {
+            if ((movement.isPlayerTwo ? 2 : 1) == playerID)
+                return movement.GetComponent<WandBelt>();
+        }
+        return null;
+    }
+
+    // Each kind of find has its own sound; the first material also turns a page of the recipe book.
+    void PlayPickupSound(string cleanID)
+    {
+        switch (cleanID)
+        {
+            case "skullkey":
+                Sfx.PlayFlat("key_get");
+                break;
+            case "skullwand":
+            case "item3":
+                Sfx.PlayFlat("weapon_get");
+                break;
+            case "skull":
+                Sfx.PlayFlat("pickup_rare");
+                break;
+            default:
+                if (ElementalItems.TryGetMaterial(cleanID, out var material))
+                    Sfx.PlayFlat("pickup_material", 1f, MaterialPitch(material.element));
+                else
+                    Sfx.PlayFlat("pickup");
+                break;
+        }
+    }
+
+    // The same chime, tuned a little differently per element, so a run of pickups doesn't drone.
+    static float MaterialPitch(Element e) => e switch
+    {
+        Element.Fire => 0.94f,
+        Element.Ice => 1.08f,
+        Element.Lightning => 1.16f,
+        _ => 1.0f,
+    };
 
     public int GetItemCount(int playerID, string id)
     {
@@ -140,5 +212,11 @@ public class HUDManager : MonoBehaviour
         int p2Keys = GetItemCount(2, "skullkey");
         if (player2KeyIcons != null) foreach (var icon in player2KeyIcons) if (icon != null) icon.SetActive(p2Keys > 0);
         if (player2KeyCountText != null) { player2KeyCountText.text = "x" + p2Keys; player2KeyCountText.gameObject.SetActive(p2Keys > 0); }
+
+        // --- Crafting material slots (both players) ---
+        foreach (var slot in InventorySlot.All)
+        {
+            if (slot != null) slot.Refresh(GetItemCount(slot.playerID, slot.itemID));
+        }
     }
 }

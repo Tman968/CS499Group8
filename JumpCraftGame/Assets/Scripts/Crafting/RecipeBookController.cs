@@ -11,6 +11,9 @@ public class RecipeBookController : MonoBehaviour
     [Tooltip("Drag the specific recipe or item panel inside your book that should appear when Item 1 is picked up")]
     public GameObject recipeUnlockPanel;
 
+    [Tooltip("The elemental staff recipes (Fire, Ice, Electric, Wind). They appear once the first crafting material is picked up.")]
+    public GameObject[] elementalRecipePanels;
+
     [Header("Slide Settings")]
     public float slideSpeed = 10f; // How fast it slides
     private bool isOpen = false;
@@ -44,6 +47,17 @@ public class RecipeBookController : MonoBehaviour
         if (recipeUnlockPanel != null)
         {
             recipeUnlockPanel.SetActive(false);
+        }
+
+        SetElementalRecipesVisible(false);
+    }
+
+    private void SetElementalRecipesVisible(bool visible)
+    {
+        if (elementalRecipePanels == null) return;
+        foreach (var panel in elementalRecipePanels)
+        {
+            if (panel != null && panel.activeSelf != visible) panel.SetActive(visible);
         }
     }
 
@@ -82,6 +96,12 @@ public class RecipeBookController : MonoBehaviour
                 recipeUnlockPanel.SetActive(true);
                 Debug.Log("Player 1 collected a bone! Unlocking recipe panel inside the book.");
             }
+        }
+
+        // The first crafting material either player picks up writes the staff recipes into the book.
+        if (HUDManager.Instance != null && HUDManager.Instance.recipeUnlocked)
+        {
+            SetElementalRecipesVisible(true);
         }
     }
 }

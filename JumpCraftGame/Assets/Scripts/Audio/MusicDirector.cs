@@ -146,17 +146,17 @@ public class MusicDirector : MonoBehaviour
         var menuFade = inGame ? 1f - sceneFade : sceneFade;
 
         // Equal-power cross-fade between the biomes, following the backdrop.
-        // var forestAmount = Mathf.Clamp01(BiomeBackdrop.CurrentForest);
-        // var toMountain = Mathf.Cos(forestAmount * Mathf.PI * 0.5f);
-        // var toForest = Mathf.Sin(forestAmount * Mathf.PI * 0.5f);
+        var forestAmount = Mathf.Clamp01(BiomeBackdrop.CurrentForest);
+        var toMountain = Mathf.Cos(forestAmount * Mathf.PI * 0.5f);
+        var toForest = Mathf.Sin(forestAmount * Mathf.PI * 0.5f);
         var underFight = 1f - 0.2f * combatLevel;
 
-        // SetVolume(mountain, music * toMountain * underFight * gameFade);
-       //  SetVolume(forest, music * toForest * underFight * gameFade);
+        SetVolume(mountain, music * toMountain * underFight * gameFade);
+        SetVolume(forest, music * toForest * underFight * gameFade);
         SetVolume(combat, music * CombatLevel / MusicLevel * combatLevel * gameFade);
         SetVolume(menu, MusicVolume * MusicLevel * menuFade);
-        // SetVolume(ambMountain, ambience * toMountain * gameFade);
-        // SetVolume(ambForest, ambience * toForest * gameFade);
+        SetVolume(ambMountain, ambience * toMountain * gameFade);
+        SetVolume(ambForest, ambience * toForest * gameFade);
 
         // Stop what has faded out, so the stems restart together next time.
         if (!inGame && sceneFade >= 1f && mountain.isPlaying)

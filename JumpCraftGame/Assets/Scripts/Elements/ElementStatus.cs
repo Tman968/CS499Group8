@@ -90,7 +90,7 @@ public class ElementStatus : MonoBehaviour
     public void Damage(float amount, Element element, Vector2 dir, bool flinch = true)
     {
         if (amount <= 0f || IsDead) return;
-        // if (skeleton != null) skeleton.TakeElementalDamage(amount, dir, flinch);
+        if (skeleton != null) skeleton.TakeElementalDamage(amount, dir, flinch);
         else if (playerHealth != null) playerHealth.TakeDamage(amount * playerDamageScale);
     }
 
@@ -286,6 +286,14 @@ public class ElementStatus : MonoBehaviour
             case SurfaceCoat.Embers:
                 Ignite(1.2f, IsPlayer ? 0.2f : 0.8f);
                 break;
+            case SurfaceCoat.Lava:
+                // Stepping in lava scorches (about a tenth of the wizard's health), sets you alight
+                // and pops you up out of it, so a misstep hurts but isn't a death trap.
+                Sfx.Play("lava_sizzle", Feet, IsPlayer ? 0.9f : 0.6f);
+                Damage(IsPlayer ? 0.8f : 1f, Element.Fire, Vector2.up, !IsPlayer);
+                Ignite(1.6f, IsPlayer ? 0.3f : 1f);
+                if (IsPlayer && rb != null && rb.linearVelocity.y <= 0.5f) AddPush(Vector2.up * 7f);
+                break;
             case SurfaceCoat.Water:
                 Soak(2.5f);
                 break;
@@ -309,7 +317,7 @@ public class ElementStatus : MonoBehaviour
         if (IsFrozen) tint = new Color(0.66f, 0.9f, 1f);
         if (IsBurning && (Time.time * 14f) % 2f < 1f) tint *= new Color(1f, 0.72f, 0.55f);
         if (stunTimer > 0f && (Time.time * 30f) % 2f < 1f) tint = new Color(0.85f, 0.8f, 1.4f);
-        // if (wizard != null) wizard.statusTint = tint;
+        if (wizard != null) wizard.statusTint = tint;
         else if (bodyRenderer != null && !IsDead) bodyRenderer.color = tint;
 
         if (IsDead) return;

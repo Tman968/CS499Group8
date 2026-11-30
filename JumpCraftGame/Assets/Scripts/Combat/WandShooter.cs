@@ -37,11 +37,11 @@ public class WandShooter : MonoBehaviour
     {
         wizard = GetComponent<WizardAnimator>();
         rb = GetComponent<Rigidbody2D>();
-        staffStyle = MakeStyle(staffOrbFrames, staffBurstFrames, staffSpark, staffGlow);
-        skullStyle = MakeStyle(skullOrbFrames, skullBurstFrames, skullSpark, skullGlow);
+        staffStyle = MakeStyle(staffOrbFrames, staffBurstFrames, staffSpark, staffGlow, 1f);
+        skullStyle = MakeStyle(skullOrbFrames, skullBurstFrames, skullSpark, skullGlow, 0.82f);
     }
 
-    static MagicOrb.Style MakeStyle(Texture2D orb, Texture2D burst, Sprite spark, Color glow)
+    static MagicOrb.Style MakeStyle(Texture2D orb, Texture2D burst, Sprite spark, Color glow, float pitch)
     {
         return new MagicOrb.Style
         {
@@ -49,6 +49,7 @@ public class WandShooter : MonoBehaviour
             burst = SpriteStrip.SliceCentered(burst),
             spark = spark != null ? new[] { spark } : new Sprite[0],
             glow = glow,
+            pitch = pitch,
         };
     }
 
@@ -61,7 +62,9 @@ public class WandShooter : MonoBehaviour
         var direction = target - (Vector2)tip;
         // A click right on top of the weapon would give no direction; shoot the way he faces.
         if (direction.sqrMagnitude < 0.04f) direction = new Vector2(target.x >= transform.position.x ? 1f : -1f, 0f);
-        MagicOrb.Fire(skull ? skullStyle : staffStyle, tip, direction.normalized * orbSpeed,
+        var style = skull ? skullStyle : staffStyle;
+        MagicOrb.Fire(style, tip, direction.normalized * orbSpeed,
                       skull ? skullDamage : staffDamage, orbLifetime, rb);
+        Sfx.Play("orb_cast", tip, 1f, style.pitch);
     }
 }

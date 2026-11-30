@@ -173,6 +173,12 @@ public class PlatformGenerator : MonoBehaviour
 
             spawnedPlatforms.Add(newPlatform);
 
+            // Obstacles (puddles, lava, crates, brambles, pendulum axes, skeletons, rune lifts) go on
+            // ordinary platforms only; the crafting island and the portal platform stay clear.
+            if (dressing != null && prefabToSpawn == platformPrefab)
+                dressing.Decorate(newPlatform, lastPlatform);
+            lastPlatform = newPlatform;
+
             nextSpawnX += platformWidth + gapBetweenPlatforms;
 
             previousPlatformY = newPlatform.transform.position.y;
@@ -252,8 +258,9 @@ public class PlatformGenerator : MonoBehaviour
 
         spawnedPlatforms.Clear();
 
-        // Delete the previous starting platform if it still exists
-        if (startingPlatform != null)
+        // Delete the previous starting platform if it still exists (only a scene object: at level 1
+        // startingPlatform may be the prefab asset itself, which can't be destroyed)
+        if (startingPlatform != null && startingPlatform.gameObject.scene.IsValid())
         {
             Destroy(startingPlatform.gameObject);
         }
@@ -266,6 +273,8 @@ public class PlatformGenerator : MonoBehaviour
         );
 
         startingPlatform = newStartingPlatform.transform;
+        lastPlatform = newStartingPlatform;
+        if (dressing != null) dressing.ResetForNewLevel();
 
         Debug.Log("NEW STARTING PLATFORM CREATED AT: " + startingPlatform.position);
 

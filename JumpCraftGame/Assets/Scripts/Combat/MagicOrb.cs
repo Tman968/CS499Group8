@@ -14,6 +14,8 @@ public class MagicOrb : MonoBehaviour
         public Sprite[] burst;
         public Sprite[] spark;
         public Color glow;
+        /// <summary>Pitch of the orb's sounds: 1 for the staff, lower for the heavier skull wand.</summary>
+        public float pitch;
     }
 
     private const int SortingOrder = 15;
@@ -116,6 +118,9 @@ public class MagicOrb : MonoBehaviour
     {
         if (spent) return;
         spent = true;
+        var pitch = style.pitch > 0f ? style.pitch : 1f;
+        if (hit) Sfx.Play("orb_burst", transform.position, 1f, pitch);
+        else Sfx.Play("orb_fizzle", transform.position, 1f, pitch);
         if (style.burst.Length > 0)
             SpriteFx.Spawn(style.burst, transform.position, 22f, hit ? 0.24f : 0.16f, SortingOrder, Color.white).FadingFrom(0.6f);
         if (hit)
