@@ -77,12 +77,12 @@ public class WandCaster : MonoBehaviour
     {
         streams = new WandStream[Elements.Count];
         for (var i = 0; i < Elements.Count; i++) streams[i] = new WandStream((Element)i, rb, transform);
-        belt.BurntOut += Backlash;
+        // belt.BurntOut += Backlash;
     }
 
     void OnDestroy()
     {
-        if (belt != null) belt.BurntOut -= Backlash;
+        // if (belt != null) belt.BurntOut -= Backlash;
         if (streams == null) return;
         foreach (var s in streams) s?.Destroy();
     }
@@ -96,7 +96,7 @@ public class WandCaster : MonoBehaviour
         if (belt.Current != held) Sfx.PlayFlat(SwapSound[(int)belt.Current]);
 
         // Back on the ground, the wind wand's lift is ready again.
-        if (movement == null || (movement.OnGround && rb.linearVelocity.y < 0.5f)) windLiftLeft = windLiftBudget;
+        // if (movement == null || (movement.OnGround && rb.linearVelocity.y < 0.5f)) windLiftLeft = windLiftBudget;
 
         var dead = health != null && health.IsDead;
         var wantsToPour = WantsToPour(out var target) && !dead;
@@ -107,23 +107,23 @@ public class WandCaster : MonoBehaviour
             Sfx.Play("wand_empty", wizard.WeaponTip());
         wantedLastFrame = wantsToPour;
 
-        IsPouring = false;
-        if (canPour)
-        {
-            wizard.Channel(target, judder[(int)element]);
-            var tip = (Vector2)wizard.WeaponTip();
-            var dir = wizard.WeaponDirection();
-            if (belt.Drain(element, dt))
-            {
-                IsPouring = true;
-                streams[(int)element].Pour(tip, dir, dt);
-                status.AddPush(Recoil(element, dir, dt));
-            }
-        }
-        else
-        {
-            wizard.EndChannel();
-        }
+        // IsPouring = false;
+        // if (canPour)
+        // {
+        //     wizard.Channel(target, judder[(int)element]);
+        //     var tip = (Vector2)wizard.WeaponTip();
+        //     var dir = wizard.WeaponDirection();
+        //     if (belt.Drain(element, dt))
+        //     {
+        //         IsPouring = true;
+        //         streams[(int)element].Pour(tip, dir, dt);
+        //         status.AddPush(Recoil(element, dir, dt));
+        //     }
+        // }
+        // else
+        // {
+        //     wizard.EndChannel();
+        // }
         PlayStreamSounds(element);
 
         for (var i = 0; i < streams.Length; i++)
@@ -228,7 +228,7 @@ public class WandCaster : MonoBehaviour
     ///   Lightning  the current earths through him: stunned and hurt
     ///   Wind       the gust rips back the other way and throws him
     /// </summary>
-    void Backlash(Element element)
+    /* void Backlash(Element element)
     {
         var tip = (Vector2)wizard.WeaponTip();
         var dir = wizard.WeaponDirection();
@@ -286,5 +286,5 @@ public class WandCaster : MonoBehaviour
         Sfx.Play(BackfireSound[(int)element], tip);
         if (ItemNotificationPopup.Instance != null)
             ItemNotificationPopup.Instance.TriggerPopup($"{Elements.Name(element)} wand burnt out!", false);
-    }
+    }*/
 }

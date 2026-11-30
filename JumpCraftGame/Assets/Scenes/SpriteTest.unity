@@ -856,7 +856,7 @@ MonoBehaviour:
   skeletonChance: 0.3
   liftChance: 0.3
   barePlatforms: 1
---- !u!1 &141183299
+--- !u!1 &110433394
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

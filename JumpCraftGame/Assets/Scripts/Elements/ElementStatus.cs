@@ -90,7 +90,7 @@ public class ElementStatus : MonoBehaviour
     public void Damage(float amount, Element element, Vector2 dir, bool flinch = true)
     {
         if (amount <= 0f || IsDead) return;
-        if (skeleton != null) skeleton.TakeElementalDamage(amount, dir, flinch);
+        // if (skeleton != null) skeleton.TakeElementalDamage(amount, dir, flinch);
         else if (playerHealth != null) playerHealth.TakeDamage(amount * playerDamageScale);
     }
 
@@ -309,7 +309,7 @@ public class ElementStatus : MonoBehaviour
         if (IsFrozen) tint = new Color(0.66f, 0.9f, 1f);
         if (IsBurning && (Time.time * 14f) % 2f < 1f) tint *= new Color(1f, 0.72f, 0.55f);
         if (stunTimer > 0f && (Time.time * 30f) % 2f < 1f) tint = new Color(0.85f, 0.8f, 1.4f);
-        if (wizard != null) wizard.statusTint = tint;
+        // if (wizard != null) wizard.statusTint = tint;
         else if (bodyRenderer != null && !IsDead) bodyRenderer.color = tint;
 
         if (IsDead) return;

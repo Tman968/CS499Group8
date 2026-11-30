@@ -23,6 +23,7 @@ public class HUDManager : MonoBehaviour
     public TextMeshProUGUI player2KeyCountText;
 
     public bool recipeUnlocked = false;
+    public bool hasKey = false;
 
     private Dictionary<int, Dictionary<string, int>> playerInventories = new Dictionary<int, Dictionary<string, int>>();
 
@@ -70,6 +71,7 @@ public class HUDManager : MonoBehaviour
         }
         else if (cleanID == "skullkey")
         {
+            hasKey = true;
             if (ItemNotificationPopup.Instance != null)
             {
                 ItemNotificationPopup.Instance.TriggerPopup($"Player {playerID} Acquired Exit Key!");

@@ -89,7 +89,7 @@ public class WandBelt : MonoBehaviour
         if (e == Current && !force) return false;
         Current = e;
         var wizard = GetComponent<WizardAnimator>();
-        if (wizard != null && held[(int)e] != null) wizard.SetWeapon(held[(int)e], TipPixels[(int)e]);
+        // if (wizard != null && held[(int)e] != null) wizard.SetWeapon(held[(int)e], TipPixels[(int)e]);
         Switched?.Invoke(e);
         return true;
     }

@@ -8,7 +8,6 @@ public class PortalTrigger : MonoBehaviour
     private bool player2Entered;
     private bool transitionStarted;
 
-
     private void Update()
     {
         if (!transitionStarted)
@@ -32,6 +31,9 @@ public class PortalTrigger : MonoBehaviour
 
     private void CheckPlayers()
     {
+        bool hasKey = HUDManager.Instance != null && HUDManager.Instance.hasKey;
+        if (!hasKey) return;
+
         GameObject player1 = GameObject.FindWithTag("Player1");
         GameObject player2 = GameObject.FindWithTag("Player2");
 
@@ -55,6 +57,7 @@ public class PortalTrigger : MonoBehaviour
         {
             transitionStarted = true;
             levelManager.AdvanceLevel();
+            hasKey = false;
         }
     }
 }

@@ -187,7 +187,7 @@ public class WizardAnimator : MonoBehaviour
         var lastPhase = runPhase;
         runPhase = running ? Mathf.Repeat(runPhase + speed * stridesPerUnit * dt, 1f) : 0f;
         // A footfall each time a foot plants: the lowest frames of the stride (RunBob 0).
-        if (running && (Crossed(lastPhase, runPhase, 0.25f) || Crossed(lastPhase, runPhase, 0.75f))) Footfall();
+        // if (running && (Crossed(lastPhase, runPhase, 0.25f) || Crossed(lastPhase, runPhase, 0.75f))) Footfall();
 
         var frame = idle.Length > 0 ? idle[0] : body.sprite;
         var handPx = gripPixel;
@@ -230,37 +230,37 @@ public class WizardAnimator : MonoBehaviour
 
         // Channelling overrides the pose: the cast's raise and hold frames when standing still,
         // just the aimed arm when running or airborne.
-        channelPose = false;
-        if (channeling)
-        {
-            channelTime += dt;
-            castTarget = channelTarget;
-            var standing = !airborne && !running && cast.Length >= 6;
-            if (standing)
-            {
-                var enter = 0f;
-                var i = 0;
-                for (; i < 3; i++)
-                {
-                    var seconds = i < castFrameSeconds.Length ? castFrameSeconds[i] : 0.08f;
-                    if (channelTime < enter + seconds) break;
-                    enter += seconds;
-                }
-                var f = i < 3 ? i : ChannelHoldLoop[(int)((channelTime - enter) * channelHoldFps) % ChannelHoldLoop.Length];
-                frame = cast[f];
-                handPx = CastHands[Mathf.Min(f, CastHands.Length - 1)];
-                bobPx = 0f;
-                breath = 0f;
+        // channelPose = false;
+        // if (channeling)
+        // {
+        //     channelTime += dt;
+        //     castTarget = channelTarget;
+        //     var standing = !airborne && !running && cast.Length >= 6;
+        //     if (standing)
+        //     {
+        //         var enter = 0f;
+        //         var i = 0;
+        //         for (; i < 3; i++)
+        //         {
+        //             var seconds = i < castFrameSeconds.Length ? castFrameSeconds[i] : 0.08f;
+        //             if (channelTime < enter + seconds) break;
+        //             enter += seconds;
+        //         }
+        //         var f = i < 3 ? i : ChannelHoldLoop[(int)((channelTime - enter) * channelHoldFps) % ChannelHoldLoop.Length];
+        //         frame = cast[f];
+        //         handPx = CastHands[Mathf.Min(f, CastHands.Length - 1)];
+        //        bobPx = 0f;
+        //         breath = 0f;
                 // The wand points where the stream goes from the first frame; only the body eases in.
-                angle = AimAngle(channelAimRange);
-                channelPose = true;
-            }
-            else
-            {
-                angle = AimAngle(channelAimRange);
-            }
-            angle += UnityEngine.Random.Range(-channelShake, channelShake);
-        }
+        //         angle = AimAngle(channelAimRange);
+        //          channelPose = true;
+        //     }
+        //     else
+        //     {
+        //         angle = AimAngle(channelAimRange);
+        //     }
+        //     angle += UnityEngine.Random.Range(-channelShake, channelShake);
+        // }
 
         body.sprite = frame;
         var heightPx = frame.rect.height;
