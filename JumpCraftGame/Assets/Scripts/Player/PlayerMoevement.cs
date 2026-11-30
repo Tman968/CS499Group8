@@ -29,15 +29,28 @@ public class PlayerMovement : MonoBehaviour
     [Header("Controller Setup (PS4 / Xbox)")]
     [Tooltip("Check this to use a connected Gamepad instead of keyboard keys for this player.")]
     public bool useGamepad = false;
+
     [Tooltip("0 for the first plugged-in controller, 1 for the second controller.")]
     public int gamepadIndex = 0;
 
     private static List<PlayerMovement> activePlayers = new List<PlayerMovement>();
+    private static bool isLoadingGameOver = false;
+
+    private bool IsSinglePlayerHybridP1 =>
+        !isPlayerTwo && !GameModeManager.IsMultiplayer && Gamepad.all.Count == 1;
 
     private void OnEnable()
     {
+        // Reset the game-over flag when a new set of players becomes active.
+        if (activePlayers.Count == 0)
+        {
+            isLoadingGameOver = false;
+        }
+
         if (!activePlayers.Contains(this))
+        {
             activePlayers.Add(this);
+        }
     }
 
     private void OnDisable()
@@ -52,7 +65,12 @@ public class PlayerMovement : MonoBehaviour
         shooter = GetComponent<WandShooter>();
         health = GetComponent<PlayerHealth>();
 
-        var slippery = new PhysicsMaterial2D("PlayerNoFriction") { friction = 0f, bounciness = 0f };
+        var slippery = new PhysicsMaterial2D("PlayerNoFriction")
+        {
+            friction = 0f,
+            bounciness = 0f
+        };
+
         foreach (var playerCollider in GetComponents<Collider2D>())
         {
             playerCollider.sharedMaterial = slippery;
@@ -63,7 +81,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (controllerCount == 0)
         {
-            // 0 Controllers attached: Player 1 uses keyboard, Player 2 uses keyboard (arrow keys)
+            // 0 Controllers: Player 1 uses keyboard, Player 2 uses arrow keys.
             if (!isPlayerTwo)
             {
                 useGamepad = false;
@@ -77,11 +95,22 @@ public class PlayerMovement : MonoBehaviour
         }
         else if (controllerCount == 1)
         {
-            // 1 Controller attached: Player 1 uses keyboard, Player 2 uses Gamepad 0
+            // 1 Controller:
+            // - Single-Player P1: enables gamepad 0 while also allowing keyboard/mouse in Update().
+            // - Multiplayer: Player 1 uses keyboard, Player 2 uses Gamepad 0.
             if (!isPlayerTwo)
             {
-                useGamepad = false;
-                useArrowKeys = false;
+                if (!GameModeManager.IsMultiplayer)
+                {
+                    useGamepad = true;
+                    gamepadIndex = 0;
+                    useArrowKeys = false;
+                }
+                else
+                {
+                    useGamepad = false;
+                    useArrowKeys = false;
+                }
             }
             else
             {
@@ -91,7 +120,7 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            // 2 or more controllers attached: Player 1 uses Gamepad 0, Player 2 uses Gamepad 1
+            // 2 or more Controllers: Player 1 uses Gamepad 0, Player 2 uses Gamepad 1.
             if (!isPlayerTwo)
             {
                 useGamepad = true;
@@ -107,12 +136,22 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        // Check whether all players have died.
         CheckAllPlayersDead();
+
+        // Do not allow a dead player to move.
         if (health != null && health.IsDead)
         {
-            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            }
+
             return;
         }
+
+        if (rb == null)
+            return;
 
         float moveInput = 0f;
         bool jumpPressed = false;
@@ -122,6 +161,7 @@ public class PlayerMovement : MonoBehaviour
         if (useGamepad)
         {
             Gamepad pad = null;
+
             if (Gamepad.all.Count > gamepadIndex)
             {
                 pad = Gamepad.all[gamepadIndex];
@@ -133,51 +173,88 @@ public class PlayerMovement : MonoBehaviour
 
             if (pad != null)
             {
-                moveInput = pad.leftStick.x.ReadValue();
-                if (Mathf.Abs(moveInput) < 0.2f) moveInput = 0f;
-                else moveInput = Mathf.Sign(moveInput);
+                float stickX = pad.leftStick.x.ReadValue();
 
-                jumpPressed = pad.buttonSouth.wasPressedThisFrame;
-                attackPressed = pad.rightTrigger.wasPressedThisFrame;
+                if (Mathf.Abs(stickX) >= 0.2f)
+                {
+                    moveInput = Mathf.Sign(stickX);
+                }
+
+                if (pad.buttonSouth.wasPressedThisFrame)
+                {
+                    jumpPressed = true;
+                }
+
+                if (pad.rightTrigger.wasPressedThisFrame)
+                {
+                    attackPressed = true;
+                }
             }
         }
-        // --- KEYBOARD INPUT ---
-        else
+
+        // --- KEYBOARD INPUT (Primary or Hybrid Single-Player P1) ---
+        if (!useGamepad || IsSinglePlayerHybridP1)
         {
             if (Keyboard.current != null)
             {
                 if (useArrowKeys)
                 {
-                    if (Keyboard.current.leftArrowKey.isPressed) moveInput = -1f;
-                    if (Keyboard.current.rightArrowKey.isPressed) moveInput = 1f;
-                    jumpPressed = Keyboard.current.upArrowKey.wasPressedThisFrame;
+                    if (Keyboard.current.leftArrowKey.isPressed)
+                        moveInput = -1f;
+
+                    if (Keyboard.current.rightArrowKey.isPressed)
+                        moveInput = 1f;
+
+                    if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+                        jumpPressed = true;
                 }
                 else
                 {
-                    if (Keyboard.current.aKey.isPressed) moveInput = -1f;
-                    if (Keyboard.current.dKey.isPressed) moveInput = 1f;
-                    jumpPressed = Keyboard.current.wKey.wasPressedThisFrame;
+                    if (Keyboard.current.aKey.isPressed)
+                        moveInput = -1f;
+
+                    if (Keyboard.current.dKey.isPressed)
+                        moveInput = 1f;
+
+                    if (Keyboard.current.wKey.wasPressedThisFrame)
+                        jumpPressed = true;
                 }
 
-                bool clickedWorld = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
-                    (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
+                bool clickedWorld =
+                    Mouse.current != null &&
+                    Mouse.current.leftButton.wasPressedThisFrame &&
+                    (EventSystem.current == null ||
+                    !EventSystem.current.IsPointerOverGameObject());
 
-                attackPressed = Keyboard.current.spaceKey.wasPressedThisFrame || clickedWorld;
+                if (Keyboard.current.spaceKey.wasPressedThisFrame || clickedWorld)
+                {
+                    attackPressed = true;
+                }
             }
         }
 
-        // Apply movement velocity
-        rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
+        // --- APPLY MOVEMENT ---
+        rb.linearVelocity = new Vector2(
+            moveInput * moveSpeed,
+            rb.linearVelocity.y
+        );
 
-        // Jump execution
+        // --- JUMP ---
         if (jumpPressed && isGrounded)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            rb.linearVelocity = new Vector2(
+                rb.linearVelocity.x,
+                jumpForce
+            );
+
             isGrounded = false;
         }
 
-        // Wand attack handling using PlayerCrosshair
-        if (attackPressed && wizard != null && shooter != null && Camera.main != null)
+        // --- WAND ATTACK ---
+        if (attackPressed &&
+            wizard != null &&
+            shooter != null &&
+            Camera.main != null)
         {
             PlayerCrosshair crosshair = GetComponent<PlayerCrosshair>();
 
@@ -187,62 +264,63 @@ public class PlayerMovement : MonoBehaviour
             }
             else
             {
-                float facing = wizard != null && !wizard.FacingRight ? -1f : 1f;
-                shooter.FireAt((Vector2)transform.position + new Vector2(facing * 10f, 1.5f));
+                float facing = !wizard.FacingRight ? -1f : 1f;
+
+                shooter.FireAt(
+                    (Vector2)transform.position +
+                    new Vector2(facing * 10f, 1.5f)
+                );
             }
         }
 
-        // Fall death check
-        if (transform.position.y <= -8 && health != null && !health.IsDead)
+        // --- FALL DEATH CHECK ---
+        if (transform.position.y <= -8 &&
+            health != null &&
+            !health.IsDead)
         {
             health.DieFromFalling();
         }
     }
 
+    // Checks whether every active player has died.
     private static void CheckAllPlayersDead()
     {
-        bool allPlayersDead = true;
+        if (isLoadingGameOver || activePlayers.Count == 0)
+            return;
+
+        bool foundAlivePlayer = false;
 
         foreach (var player in activePlayers)
         {
-            if (player == null) continue;
+            if (player == null)
+                continue;
 
-            PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+            PlayerHealth playerHealth =
+                player.GetComponent<PlayerHealth>();
 
-            if (playerHealth != null && !playerHealth.IsDead)
+            // A player without a PlayerHealth component is treated as alive.
+            if (playerHealth == null || !playerHealth.IsDead)
             {
-                allPlayersDead = false;
+                foundAlivePlayer = true;
                 break;
             }
         }
 
-        if (allPlayersDead && activePlayers.Count > 0)
+        // Only load the GameMenu when no active player is alive.
+        if (!foundAlivePlayer)
         {
-            ScoreManager.Instance.SaveHighScore();
-            SceneManager.LoadScene("GameMenu");
-        }
-    }
+            isLoadingGameOver = true;
 
-        foreach (var player in activePlayers)
-        {
-            if (player == null) continue;
-
-            PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
-
-            if (playerHealth != null && !playerHealth.IsDead)
+            if (ScoreManager.Instance != null)
             {
-                allPlayersDead = false;
-                break;
+                ScoreManager.Instance.SaveHighScore();
             }
-        }
 
-        if (allPlayersDead && activePlayers.Count > 0)
-        {
-            ScoreManager.Instance.SaveHighScore();
             SceneManager.LoadScene("GameMenu");
         }
     }
 
+    // Detects when the player lands on a surface.
     void OnCollisionEnter2D(Collision2D collision)
     {
         foreach (ContactPoint2D contact in collision.contacts)

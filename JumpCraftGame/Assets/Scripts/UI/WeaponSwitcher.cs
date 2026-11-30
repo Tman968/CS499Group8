@@ -3,94 +3,103 @@ using UnityEngine.UI;
 
 public class SpriteSwitcher : MonoBehaviour
 {
-    public static SpriteSwitcher Instance; // Allows HUDManager to find this easily
+    public static SpriteSwitcher Instance;
+
+    [Header("Target Wizards")]
+    public WizardAnimator targetWizardP1;
+    public WizardAnimator targetWizardP2;
+
+    [Header("HUD Button Images")]
+    [Tooltip("Drag the Singleplayer wand button's Image here")]
+    public Image singleplayerButtonImage;
+    [Tooltip("Drag the Multiplayer wand button's Image here")]
+    public Image multiplayerButtonImage;
 
     [Header("Sprite Options")]
-    [Tooltip("The default / placeholder image before or when turned off")]
     public Sprite defaultSprite;
-
-    [Tooltip("The crafted / active option sprite")]
     public Sprite craftedSprite;
 
     [Header("Held Weapon")]
-    [Tooltip("What the wizard holds while the default option is showing")]
     public Sprite defaultHeldWeapon;
-
-    [Tooltip("What the wizard holds while the crafted option is showing")]
     public Sprite craftedHeldWeapon;
 
     [Header("State Tracking")]
-    [SerializeField] private bool _isUnlocked = false;    // False until picked up
-    [SerializeField] private bool _isToggledOn = false;    // True when showing the crafted state
+    [SerializeField] private bool _isUnlocked = false;
+    [SerializeField] private bool _isToggledOn = false;
 
-    // Public readable properties for other code and game mechanics
     public bool SkullStaffUnlocked => _isUnlocked;
     public bool IsToggledOn => _isToggledOn;
     public bool IsDefaultImage => !_isToggledOn;
 
-    private Image uiImage;
-    private WizardAnimator wizard;
-
     private void Awake()
     {
-        // Set up Singleton instance
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else { Destroy(gameObject); return; }
 
-        uiImage = GetComponent<Image>();
-
-        if (uiImage != null && defaultSprite != null)
-        {
-            uiImage.sprite = defaultSprite;
-        }
+        if (singleplayerButtonImage == null) singleplayerButtonImage = GetComponent<Image>();
+        ApplyButtonSprites(defaultSprite);
     }
 
     private void Start()
     {
-        wizard = FindAnyObjectByType<WizardAnimator>();
+        ResolveWizards();
         UpdateHeldWeapon();
     }
 
-    // Called automatically when the SkullWand is picked up
+    private void ResolveWizards()
+    {
+        PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
+        foreach (var p in players)
+        {
+            var anim = p.GetComponent<WizardAnimator>();
+            if (anim == null) continue;
+
+            if (p.isPlayerTwo && targetWizardP2 == null)
+                targetWizardP2 = anim;
+            else if (!p.isPlayerTwo && targetWizardP1 == null)
+                targetWizardP1 = anim;
+        }
+
+        if (targetWizardP1 == null)
+            targetWizardP1 = FindAnyObjectByType<WizardAnimator>();
+    }
+
     public void UnlockAndActivate()
     {
-        if (_isUnlocked) return; // Prevent running twice
+        if (_isUnlocked) return;
 
         _isUnlocked = true;
-        _isToggledOn = true; // Automatically turn it on upon picking up the wand
+        _isToggledOn = true;
 
-        if (uiImage != null && craftedSprite != null)
-        {
-            uiImage.sprite = craftedSprite;
-            Debug.Log("SkullWand weapon sprite unlocked and activated!");
-        }
+        ApplyButtonSprites(craftedSprite);
+        Debug.Log("SkullWand weapon sprite unlocked and activated!");
         UpdateHeldWeapon();
     }
 
-    // Attach this method to the UI Button's OnClick event for toggling it afterward
     public void OnClickButton()
     {
-        if (!_isUnlocked)
-        {
-            return;
-        }
+        if (!_isUnlocked) return;
 
         _isToggledOn = !_isToggledOn;
-
-        if (uiImage != null)
-        {
-            uiImage.sprite = _isToggledOn ? craftedSprite : defaultSprite;
-        }
+        ApplyButtonSprites(_isToggledOn ? craftedSprite : defaultSprite);
         UpdateHeldWeapon();
     }
 
-    // Puts the weapon matching the current option in the wizard's hand
+    private void ApplyButtonSprites(Sprite spriteToApply)
+    {
+        if (spriteToApply == null) return;
+        if (singleplayerButtonImage != null) singleplayerButtonImage.sprite = spriteToApply;
+        if (multiplayerButtonImage != null) multiplayerButtonImage.sprite = spriteToApply;
+    }
+
     private void UpdateHeldWeapon()
     {
+        if (targetWizardP1 == null || targetWizardP2 == null) ResolveWizards();
+
         Sprite held = _isToggledOn ? craftedHeldWeapon : defaultHeldWeapon;
-        if (wizard != null && held != null)
-        {
-            wizard.SetWeapon(held);
-        }
+        if (held == null) return;
+
+        if (targetWizardP1 != null) targetWizardP1.SetWeapon(held);
+        if (targetWizardP2 != null) targetWizardP2.SetWeapon(held);
     }
 }

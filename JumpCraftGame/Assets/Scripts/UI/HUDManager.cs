@@ -28,25 +28,41 @@ public class HUDManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance == null) Instance = this;
-        else { Destroy(gameObject); return; }
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else if (Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         UpdateUI();
+    }
+
+    private string NormalizeID(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return "";
+        string cleanID = id.Trim().ToLower();
+
+        if (cleanID == "skeletonitem" || cleanID == "skeletonitembone") return "bone";
+        if (cleanID == "raregem" || cleanID == "skeletonitemskull") return "skull";
+        if (cleanID == "key" || cleanID == "skull_key" || cleanID == "skullkey") return "skullkey";
+
+        return cleanID;
     }
 
     public void CollectItem(int playerID, string id, int amount)
     {
-        if (string.IsNullOrEmpty(id)) return;
-        string cleanID = id.Trim().ToLower();
-
-        if (cleanID == "skeletonitem" || cleanID == "skeletonitembone") cleanID = "bone";
-        if (cleanID == "raregem" || cleanID == "skeletonitemskull") cleanID = "skull";
-        if (cleanID == "key" || cleanID == "skull_key" || cleanID == "skullkey") cleanID = "skullkey";
+        string cleanID = NormalizeID(id);
+        if (string.IsNullOrEmpty(cleanID)) return;
 
         int current = GetItemCount(playerID, cleanID);
         SetItemCountDirect(playerID, cleanID, current + amount);
 
         // Notifications & specific item triggers
-        if (cleanID == "bone" && playerID == 1 && recipeUnlocked == false)
+        if (cleanID == "bone" && playerID == 1 && !recipeUnlocked)
         {
             if (ItemNotificationPopup.Instance != null)
                 ItemNotificationPopup.Instance.TriggerPopup("Recipe Book Updated!");
@@ -63,7 +79,7 @@ public class HUDManager : MonoBehaviour
         {
             if (ItemNotificationPopup.Instance != null)
                 ItemNotificationPopup.Instance.TriggerPopup("Weapon Updated!");
-            if (SpriteSwitcher.Instance != null && playerID == 1)
+            if (SpriteSwitcher.Instance != null && (playerID == 1 || playerID == 2))
                 SpriteSwitcher.Instance.UnlockAndActivate();
         }
 
@@ -75,8 +91,8 @@ public class HUDManager : MonoBehaviour
 
     public int GetItemCount(int playerID, string id)
     {
-        if (string.IsNullOrEmpty(id)) return 0;
-        string cleanID = id.Trim().ToLower();
+        string cleanID = NormalizeID(id);
+        if (string.IsNullOrEmpty(cleanID)) return 0;
 
         if (!playerInventories.ContainsKey(playerID))
             playerInventories[playerID] = new Dictionary<string, int>();
@@ -86,7 +102,9 @@ public class HUDManager : MonoBehaviour
 
     public void SetItemCountDirect(int playerID, string id, int value)
     {
-        string cleanID = id.Trim().ToLower();
+        string cleanID = NormalizeID(id);
+        if (string.IsNullOrEmpty(cleanID)) return;
+
         if (!playerInventories.ContainsKey(playerID))
             playerInventories[playerID] = new Dictionary<string, int>();
 

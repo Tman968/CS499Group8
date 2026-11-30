@@ -421,6 +421,57 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 43165255}
   m_CullTransparentMesh: 1
+--- !u!1 &66779380
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 66779382}
+  - component: {fileID: 66779381}
+  m_Layer: 0
+  m_Name: WeaponSwitcherController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &66779381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 66779380}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37d52f62e410c1c439630e072d52bb2b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteSwitcher
+  targetWizard: {fileID: 0}
+  defaultSprite: {fileID: 21300000, guid: 2ed4f52781a2dd94b968017fa629ee89, type: 3}
+  craftedSprite: {fileID: 21300000, guid: 674b11e45c9447542b56e17a278133ac, type: 3}
+  defaultHeldWeapon: {fileID: 21300000, guid: e1537b7d528efeb7dae6a565a06a9238, type: 3}
+  craftedHeldWeapon: {fileID: 21300000, guid: d1917b9b62c1ca70c9207d73764896c5, type: 3}
+  _isUnlocked: 0
+  _isToggledOn: 0
+--- !u!4 &66779382
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 66779380}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 279.772, y: -215.1124, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &83387888
 GameObject:
   m_ObjectHideFlags: 0
@@ -953,10 +1004,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 8
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &110433401
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -969,10 +1017,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 31
-  gamepadButton: 0
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &120602615
 GameObject:
   m_ObjectHideFlags: 0
@@ -1145,143 +1190,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &180409130
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 180409131}
-  - component: {fileID: 180409134}
-  - component: {fileID: 180409133}
-  - component: {fileID: 180409132}
-  - component: {fileID: 180409135}
-  m_Layer: 5
-  m_Name: Button
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &180409131
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 180409130}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 809089942}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.56630903}
-  m_AnchoredPosition: {x: 0.000009536743, y: -1.3933}
-  m_SizeDelta: {x: 53.68, y: 40.631}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &180409132
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 180409130}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
-  m_Navigation:
-    m_Mode: 3
-    m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 0}
-    m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
-  m_Colors:
-    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
-    m_ColorMultiplier: 1
-    m_FadeDuration: 0.1
-  m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
-  m_AnimationTriggers:
-    m_NormalTrigger: Normal
-    m_HighlightedTrigger: Highlighted
-    m_PressedTrigger: Pressed
-    m_SelectedTrigger: Selected
-    m_DisabledTrigger: Disabled
-  m_Interactable: 1
-  m_TargetGraphic: {fileID: 180409133}
-  m_OnClick:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!114 &180409133
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 180409130}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 83338a53edfc6544080f34d100718b3a, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
---- !u!222 &180409134
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 180409130}
-  m_CullTransparentMesh: 1
---- !u!114 &180409135
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 180409130}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 151bd139926e3674595335e75807c859, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ItemHoverTemplate
-  itemTitle: Potion
-  itemDetails: '[right click] - Use Potion
-
-    [left click] - Drop Potion'
 --- !u!1 &221420840
 GameObject:
   m_ObjectHideFlags: 0
@@ -1295,7 +1203,6 @@ GameObject:
   - component: {fileID: 221420845}
   - component: {fileID: 221420844}
   - component: {fileID: 221420843}
-  - component: {fileID: 221420842}
   m_Layer: 5
   m_Name: Staff
   m_TagString: Untagged
@@ -1322,24 +1229,6 @@ RectTransform:
   m_AnchoredPosition: {x: -0.00001335144, y: 1.8}
   m_SizeDelta: {x: 23.1713, y: 35.1759}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &221420842
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 221420840}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 37d52f62e410c1c439630e072d52bb2b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpriteSwitcher
-  defaultSprite: {fileID: 21300000, guid: 2ed4f52781a2dd94b968017fa629ee89, type: 3}
-  craftedSprite: {fileID: 21300000, guid: 674b11e45c9447542b56e17a278133ac, type: 3}
-  defaultHeldWeapon: {fileID: 21300000, guid: e1537b7d528efeb7dae6a565a06a9238, type: 3}
-  craftedHeldWeapon: {fileID: 21300000, guid: d1917b9b62c1ca70c9207d73764896c5, type: 3}
-  _isUnlocked: 0
-  _isToggledOn: 0
 --- !u!114 &221420843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1384,7 +1273,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 221420842}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: SpriteSwitcher, Assembly-CSharp
         m_MethodName: OnClickButton
         m_Mode: 1
@@ -1447,6 +1336,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 221420840}
+  m_CullTransparentMesh: 1
+--- !u!1 &246353794
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 246353795}
+  - component: {fileID: 246353797}
+  - component: {fileID: 246353796}
+  m_Layer: 5
+  m_Name: Image (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &246353795
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 246353794}
+  m_LocalRotation: {x: 0, y: 0, z: -0.258819, w: 0.9659259}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1192968454}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -30}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.6005324, y: 0.5}
+  m_AnchoredPosition: {x: -3.2744, y: 0.7286}
+  m_SizeDelta: {x: 32.5483, y: 18.9788}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &246353796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 246353794}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 3891b0fbe5fb86a4f958c8afe5edcd08, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &246353797
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 246353794}
   m_CullTransparentMesh: 1
 --- !u!1 &344590877
 GameObject:
@@ -1854,10 +1818,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 31
-  gamepadButton: 1
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &392447687
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1870,10 +1831,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 31
-  gamepadButton: 8
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &408939811
 GameObject:
   m_ObjectHideFlags: 0
@@ -2153,9 +2111,6 @@ GameObject:
   - component: {fileID: 496630153}
   - component: {fileID: 496630155}
   - component: {fileID: 496630157}
-  - component: {fileID: 496630156}
-  - component: {fileID: 496630159}
-  - component: {fileID: 496630158}
   m_Layer: 5
   m_Name: Staff
   m_TagString: Untagged
@@ -2234,24 +2189,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemHoverTemplate
   itemTitle: Weapon
   itemDetails: '[click to swap]'
---- !u!114 &496630156
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 496630151}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 37d52f62e410c1c439630e072d52bb2b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpriteSwitcher
-  defaultSprite: {fileID: 21300000, guid: 2ed4f52781a2dd94b968017fa629ee89, type: 3}
-  craftedSprite: {fileID: 21300000, guid: 674b11e45c9447542b56e17a278133ac, type: 3}
-  defaultHeldWeapon: {fileID: 21300000, guid: e1537b7d528efeb7dae6a565a06a9238, type: 3}
-  craftedHeldWeapon: {fileID: 21300000, guid: d1917b9b62c1ca70c9207d73764896c5, type: 3}
-  _isUnlocked: 0
-  _isToggledOn: 0
 --- !u!114 &496630157
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2296,7 +2233,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 496630156}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: SpriteSwitcher, Assembly-CSharp
         m_MethodName: OnClickButton
         m_Mode: 1
@@ -2308,38 +2245,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
---- !u!114 &496630158
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 496630151}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 2
-  gamepadIndex: 0
---- !u!114 &496630159
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 496630151}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 51
-  gamepadButton: 0
-  gamepadIndex: 0
 --- !u!1 &506238647
 GameObject:
   m_ObjectHideFlags: 0
@@ -2475,10 +2380,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 3
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &506238653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2491,10 +2393,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 2
-  gamepadButton: 0
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &525795693
 GameObject:
   m_ObjectHideFlags: 0
@@ -2833,10 +2732,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 19
-  gamepadButton: 2
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &646367565
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2849,10 +2745,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 19
-  gamepadButton: 2
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &661759601
 GameObject:
   m_ObjectHideFlags: 0
@@ -3760,7 +3653,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 8
   jumpForce: 8
-  useArrowKeys: 0
+  isPlayerTwo: 1
+  useArrowKeys: 1
   useGamepad: 1
   gamepadIndex: 0
 --- !u!114 &744701185
@@ -3892,7 +3786,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bb28fd30818137d46a7e8bf3a6e69881, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCrosshair
   playerID: 2
   crosshairUI: {fileID: 894352403}
@@ -3908,7 +3802,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 30a4f50864d3475409f0fb915e290e38, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingZone
 --- !u!1 &758456900
 GameObject:
@@ -4087,10 +3981,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 13
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &758456908
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4103,10 +3994,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 41
-  gamepadButton: 0
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &776392959
 GameObject:
   m_ObjectHideFlags: 0
@@ -4492,10 +4380,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 2
-  gamepadButton: 6
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &811990847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4508,10 +4393,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 6
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &811990848
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4524,10 +4406,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 6
-  gamepadIndex: 1
+  keybinds: []
 --- !u!1 &836290512
 GameObject:
   m_ObjectHideFlags: 0
@@ -4826,10 +4705,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 32
-  gamepadButton: 3
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &851223515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4842,10 +4718,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 32
-  gamepadButton: 3
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &862561870
 GameObject:
   m_ObjectHideFlags: 0
@@ -5353,10 +5226,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 19
-  gamepadButton: 2
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &1021111391
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5369,10 +5239,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 19
-  gamepadButton: 2
-  gamepadIndex: 1
+  keybinds: []
 --- !u!114 &1021111393
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5385,10 +5252,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 2
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &1028928802
 GameObject:
   m_ObjectHideFlags: 0
@@ -6213,10 +6077,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 8
-  gamepadIndex: 1
+  keybinds: []
 --- !u!1 &1185641540
 GameObject:
   m_ObjectHideFlags: 0
@@ -6359,6 +6220,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1346253766}
+  - {fileID: 246353795}
   m_Father: {fileID: 1625190306}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -7676,10 +7538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 60
-  gamepadButton: 6
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &1373033024
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7692,10 +7551,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 60
-  gamepadButton: 6
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &1387015145
 GameObject:
   m_ObjectHideFlags: 0
@@ -7895,8 +7751,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Score: 0'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 26f825b28b7763d438c6f119fca0f930, type: 2}
+  m_sharedMaterial: {fileID: -3728572694376220636, guid: 26f825b28b7763d438c6f119fca0f930, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7920,8 +7776,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -8032,8 +7888,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'High Score: 0'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 26f825b28b7763d438c6f119fca0f930, type: 2}
+  m_sharedMaterial: {fileID: -3728572694376220636, guid: 26f825b28b7763d438c6f119fca0f930, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -8057,8 +7913,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -10537,10 +10393,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 1
-  keyboardKey: 2
-  gamepadButton: 11
-  gamepadIndex: 0
+  keybinds: []
 --- !u!114 &1878497406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10553,10 +10406,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b33fb56bd985c30489cc00c067a8f729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonKeyTrigger
-  inputType: 0
-  keyboardKey: 42
-  gamepadButton: 0
-  gamepadIndex: 0
+  keybinds: []
 --- !u!1 &1925742580
 GameObject:
   m_ObjectHideFlags: 0
@@ -11025,6 +10875,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 8
   jumpForce: 8
+  isPlayerTwo: 0
   useArrowKeys: 0
   useGamepad: 0
   gamepadIndex: 0
@@ -11160,7 +11011,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 30a4f50864d3475409f0fb915e290e38, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingZone
 --- !u!1 &2018664145
 GameObject:
@@ -11230,7 +11081,7 @@ MonoBehaviour:
   - {fileID: 758456900}
   - {fileID: 1716956833}
   player1KeyIcons:
-  - {fileID: 1346253765}
+  - {fileID: 246353794}
   player1BoneCountText: {fileID: 0}
   player1SkullCountText: {fileID: 0}
   player1KeyCountText: {fileID: 0}
@@ -11567,3 +11418,4 @@ SceneRoots:
   - {fileID: 444081607}
   - {fileID: 1283803738}
   - {fileID: 155930674}
+  - {fileID: 66779382}
