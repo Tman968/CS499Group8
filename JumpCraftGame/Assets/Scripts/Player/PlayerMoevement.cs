@@ -1,7 +1,8 @@
 using UnityEngine;
-// Required if you ever use advanced Input System features,
-// though using Key.current works directly with Keyboard.current
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -22,8 +23,9 @@ public class PlayerMovement : MonoBehaviour
     public float maxLiftSpeed = 9f;
 
     private Rigidbody2D rb;
+    private WizardAnimator wizard;
+    private WandShooter shooter;
     private PlayerHealth health;
-    private ElementStatus status;
     private bool isGrounded = true;
     private float moveInput;
     private bool jumpQueued;
@@ -32,144 +34,316 @@ public class PlayerMovement : MonoBehaviour
     private bool wasGrounded = true;
     private float fallSpeed;    // fastest downward speed since leaving the ground, for the landing sound
 
-    //Read by CameraFollow to track the height of the ground the player is standing on.
     public bool IsGrounded => isGrounded;
 
-    /// <summary>True while the feet are on solid ground this physics step (not just since the last landing).</summary>
-    public bool OnGround { get; private set; }
+    [Header("Player Assignment")]
+    [Tooltip("Check this if this script instance represents Player 2.")]
+    public bool isPlayerTwo = false;
 
-    /// <summary>True while standing on frost, an ice sheet or an ice block.</summary>
-    public bool OnIce { get; private set; }
+    [Header("Controls Setup")]
+    [Tooltip("Check this box on Player 2's script component so they use Arrow Keys instead of WASD (if using keyboard)")]
+    public bool useArrowKeys = false;
+
+    [Header("Controller Setup (PS4 / Xbox)")]
+    [Tooltip("Check this to use a connected Gamepad instead of keyboard keys for this player.")]
+    public bool useGamepad = false;
+
+    [Tooltip("0 for the first plugged-in controller, 1 for the second controller.")]
+    public int gamepadIndex = 0;
+
+    private static List<PlayerMovement> activePlayers = new List<PlayerMovement>();
+    private static bool isLoadingGameOver = false;
+
+    private bool IsSinglePlayerHybridP1 =>
+        !isPlayerTwo && !GameModeManager.IsMultiplayer && Gamepad.all.Count == 1;
+
+    private void OnEnable()
+    {
+        // Reset the game-over flag when a new set of players becomes active.
+        if (activePlayers.Count == 0)
+        {
+            isLoadingGameOver = false;
+        }
+
+        if (!activePlayers.Contains(this))
+        {
+            activePlayers.Add(this);
+        }
+    }
+
+    private void OnDisable()
+    {
+        activePlayers.Remove(this);
+    }
 
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        wizard = GetComponent<WizardAnimator>();
+        shooter = GetComponent<WandShooter>();
         health = GetComponent<PlayerHealth>();
-        status = GetComponent<ElementStatus>();
 
-        // No friction, so running into the side of a platform after a missed jump slides you
-        // down it instead of pinning you to the wall. Movement sets velocity directly, so this
-        // doesn't make the ground slippery.
-        var slippery = new PhysicsMaterial2D("PlayerNoFriction") { friction = 0f, bounciness = 0f };
+        var slippery = new PhysicsMaterial2D("PlayerNoFriction")
+        {
+            friction = 0f,
+            bounciness = 0f
+        };
+
         foreach (var playerCollider in GetComponents<Collider2D>())
         {
             playerCollider.sharedMaterial = slippery;
+        }
+
+        // --- AUTOMATIC CONTROLLER & PLAYER ASSIGNMENT LOGIC ---
+        int controllerCount = Gamepad.all.Count;
+
+        if (controllerCount == 0)
+        {
+            // 0 Controllers: Player 1 uses keyboard, Player 2 uses arrow keys.
+            if (!isPlayerTwo)
+            {
+                useGamepad = false;
+                useArrowKeys = false;
+            }
+            else
+            {
+                useGamepad = false;
+                useArrowKeys = true;
+            }
+        }
+        else if (controllerCount == 1)
+        {
+            // 1 Controller:
+            // - Single-Player P1: enables gamepad 0 while also allowing keyboard/mouse in Update().
+            // - Multiplayer: Player 1 uses keyboard, Player 2 uses Gamepad 0.
+            if (!isPlayerTwo)
+            {
+                if (!GameModeManager.IsMultiplayer)
+                {
+                    useGamepad = true;
+                    gamepadIndex = 0;
+                    useArrowKeys = false;
+                }
+                else
+                {
+                    useGamepad = false;
+                    useArrowKeys = false;
+                }
+            }
+            else
+            {
+                useGamepad = true;
+                gamepadIndex = 0;
+            }
+        }
+        else
+        {
+            // 2 or more Controllers: Player 1 uses Gamepad 0, Player 2 uses Gamepad 1.
+            if (!isPlayerTwo)
+            {
+                useGamepad = true;
+                gamepadIndex = 0;
+            }
+            else
+            {
+                useGamepad = true;
+                gamepadIndex = 1;
+            }
         }
     }
 
     void Update()
     {
-        // Make sure a keyboard is connected
-        if (Keyboard.current == null) return;
+        // Check whether all players have died.
+        CheckAllPlayersDead();
 
-        // No control once dead
+        // Do not allow a dead player to move.
         if (health != null && health.IsDead)
         {
-            moveInput = 0f;
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            }
+
             return;
         }
 
-        // 1. Left and Right Movement (A and D keys)
-        moveInput = 0f;
-        if (Keyboard.current.aKey.isPressed) moveInput = -1f; // Move left
-        if (Keyboard.current.dKey.isPressed) moveInput = 1f;  // Move right
+        if (rb == null)
+            return;
 
-        // 2. Jumping (W key). Applied in FixedUpdate with the rest of the movement.
-        if (Keyboard.current.wKey.wasPressedThisFrame && isGrounded && (status == null || !status.IsStunned))
-            jumpQueued = true;
+        float moveInput = 0f;
+        bool jumpPressed = false;
+        bool attackPressed = false;
 
-        // 3. Wand attacks are handled by WandCaster.
-
-        // 4. Death check (falling below y = -8): Moves player back to main menu (death screen can be implemented later, or have a revive system with multiplayer?)
-        if (transform.position.y <= -8)
+        // --- GAMEPAD INPUT ---
+        if (useGamepad)
         {
-            Sfx.PlayFlat("sting_death");
-            MusicDirector.PlayerDied();
-            UnityEngine.SceneManagement.SceneManager.LoadScene("GameMenu");
+            Gamepad pad = null;
+
+            if (Gamepad.all.Count > gamepadIndex)
+            {
+                pad = Gamepad.all[gamepadIndex];
+            }
+            else if (Gamepad.current != null)
+            {
+                pad = Gamepad.current;
+            }
+
+            if (pad != null)
+            {
+                float stickX = pad.leftStick.x.ReadValue();
+
+                if (Mathf.Abs(stickX) >= 0.2f)
+                {
+                    moveInput = Mathf.Sign(stickX);
+                }
+
+                if (pad.buttonSouth.wasPressedThisFrame)
+                {
+                    jumpPressed = true;
+                }
+
+                if (pad.rightTrigger.wasPressedThisFrame)
+                {
+                    attackPressed = true;
+                }
+            }
+        }
+
+        // --- KEYBOARD INPUT (Primary or Hybrid Single-Player P1) ---
+        if (!useGamepad || IsSinglePlayerHybridP1)
+        {
+            if (Keyboard.current != null)
+            {
+                if (useArrowKeys)
+                {
+                    if (Keyboard.current.leftArrowKey.isPressed)
+                        moveInput = -1f;
+
+                    if (Keyboard.current.rightArrowKey.isPressed)
+                        moveInput = 1f;
+
+                    if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+                        jumpPressed = true;
+                }
+                else
+                {
+                    if (Keyboard.current.aKey.isPressed)
+                        moveInput = -1f;
+
+                    if (Keyboard.current.dKey.isPressed)
+                        moveInput = 1f;
+
+                    if (Keyboard.current.wKey.wasPressedThisFrame)
+                        jumpPressed = true;
+                }
+
+                bool clickedWorld =
+                    Mouse.current != null &&
+                    Mouse.current.leftButton.wasPressedThisFrame &&
+                    (EventSystem.current == null ||
+                    !EventSystem.current.IsPointerOverGameObject());
+
+                if (Keyboard.current.spaceKey.wasPressedThisFrame || clickedWorld)
+                {
+                    attackPressed = true;
+                }
+            }
+        }
+
+        // --- APPLY MOVEMENT ---
+        rb.linearVelocity = new Vector2(
+            moveInput * moveSpeed,
+            rb.linearVelocity.y
+        );
+
+        // --- JUMP ---
+        if (jumpPressed && isGrounded)
+        {
+            rb.linearVelocity = new Vector2(
+                rb.linearVelocity.x,
+                jumpForce
+            );
+
+            isGrounded = false;
+        }
+
+        // --- WAND ATTACK ---
+        if (attackPressed &&
+            wizard != null &&
+            shooter != null &&
+            Camera.main != null)
+        {
+            PlayerCrosshair crosshair = GetComponent<PlayerCrosshair>();
+
+            if (crosshair != null)
+            {
+                shooter.FireAt(crosshair.GetAimWorldPosition());
+            }
+            else
+            {
+                float facing = !wizard.FacingRight ? -1f : 1f;
+
+                shooter.FireAt(
+                    (Vector2)transform.position +
+                    new Vector2(facing * 10f, 1.5f)
+                );
+            }
+        }
+
+        // --- FALL DEATH CHECK ---
+        if (transform.position.y <= -8 &&
+            health != null &&
+            !health.IsDead)
+        {
+            health.DieFromFalling();
         }
     }
 
-    void FixedUpdate()
+    // Checks whether every active player has died.
+    private static void CheckAllPlayersDead()
     {
-        var dt = Time.fixedDeltaTime;
-        var v = rb.linearVelocity;
-        var drift = status != null ? status.Drift : 0f;
-        var dead = health != null && health.IsDead;
+        if (isLoadingGameOver || activePlayers.Count == 0)
+            return;
 
-        // What the wizard is standing on decides how much grip he has.
-        var grounded = CheckGround(out var feet);
-        var surface = grounded ? SurfaceGrid.Probe(feet) : default;
-        OnIce = grounded && surface.slippery;
-        OnGround = grounded;
+        bool foundAlivePlayer = false;
 
-        // Landing: a soft step down, a thump, or a heavy crunch after a long fall.
-        if (!grounded) fallSpeed = Mathf.Max(fallSpeed, -v.y);
-        else if (!wasGrounded && !dead)
+        foreach (var player in activePlayers)
         {
-            if (fallSpeed > 15f) Sfx.Play("land_heavy", feet);
-            else if (fallSpeed > 4f) Sfx.Play("land", feet, Mathf.InverseLerp(4f, 15f, fallSpeed) * 0.6f + 0.4f);
-            else if (fallSpeed > 1f) Sfx.Footstep(feet, 0.7f);
-            fallSpeed = 0f;
-        }
-        wasGrounded = grounded;
+            if (player == null)
+                continue;
 
-        // Walking is tracked apart from drift (wind, blasts), so a gust can carry the wizard along
-        // without his own steering cancelling it out. Solid ground soon stops a shove; ice doesn't.
-        walkVelocity = v.x - drift;
-        if (status != null && grounded && !OnIce) status.DampDrift(groundDriftDamping, dt);
-        var control = dead ? 0f : status != null ? status.MoveMultiplier : 1f;
-        var target = moveInput * moveSpeed * control;
-        var accel = !grounded ? airAcceleration : OnIce ? iceAcceleration : groundAcceleration;
-        if (control <= 0f && grounded && !OnIce) accel = groundAcceleration * 0.5f;
-        walkVelocity = Mathf.MoveTowards(walkVelocity, target, accel * dt);
-        v.x = walkVelocity + drift;
+            PlayerHealth playerHealth =
+                player.GetComponent<PlayerHealth>();
 
-        if (dead) v.x = 0f;
-
-        if (jumpQueued)
-        {
-            jumpQueued = false;
-            v.y = jumpForce;
-            isGrounded = false; // Prevent mid-air jumping
-            Sfx.Play("jump", feet);
+            // A player without a PlayerHealth component is treated as alive.
+            if (playerHealth == null || !playerHealth.IsDead)
+            {
+                foundAlivePlayer = true;
+                break;
+            }
         }
 
-        // Updrafts, gusts and wand recoil push up and down.
-        if (status != null)
+        // Only load the GameMenu when no active player is alive.
+        if (!foundAlivePlayer)
         {
-            var lift = status.ConsumeLift();
-            if (lift > 0f) lift = Mathf.Min(lift, Mathf.Max(0f, maxLiftSpeed - v.y));
-            v.y += lift;
-        }
+            isLoadingGameOver = true;
 
-        rb.linearVelocity = v;
+            if (ScoreManager.Instance != null)
+            {
+                ScoreManager.Instance.SaveHighScore();
+            }
+
+            SceneManager.LoadScene("GameMenu");
+        }
     }
 
-    // A short cast down from the bottom of the collider for solid ground.
-    bool CheckGround(out Vector2 feet)
-    {
-        var col = GetComponent<Collider2D>();
-        var bounds = col.bounds;
-        feet = new Vector2(bounds.center.x, bounds.min.y);
-        if (rb.linearVelocity.y > 0.5f) return false;
-        var filter = new ContactFilter2D { useTriggers = false };
-        var n = Physics2D.BoxCast(new Vector2(bounds.center.x, bounds.min.y + 0.1f), new Vector2(bounds.size.x * 0.8f, 0.05f),
-                                  0f, Vector2.down, filter, groundHits, 0.15f);
-        for (var i = 0; i < n; i++)
-        {
-            if (groundHits[i].rigidbody == rb || groundHits[i].normal.y < 0.5f) continue;
-            return true;
-        }
-        return false;
-    }
-
+    // Detects when the player lands on a surface.
     void OnCollisionEnter2D(Collision2D collision)
     {
-        //Checks the contact between the player and the platform
-        //Prevents jumping on side and bottom of platforms
         foreach (ContactPoint2D contact in collision.contacts)
         {
-            if (contact.normal.y > 0.5f) //Creates a normal vector based on the y direction of the contact (on top of a platform is positive)
+            if (contact.normal.y > 0.5f)
             {
                 isGrounded = true;
                 break;
