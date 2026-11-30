@@ -107,6 +107,7 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        CheckAllPlayersDead();
         if (health != null && health.IsDead)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
@@ -192,22 +193,53 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // Fall death check
-        if (transform.position.y <= -8)
+        if (transform.position.y <= -8 && health != null && !health.IsDead)
         {
-            bool allPlayersDead = true;
-            foreach (var player in activePlayers)
-            {
-                if (player != null && player.transform.position.y > -8)
-                {
-                    allPlayersDead = false;
-                    break;
-                }
-            }
+            health.DieFromFalling();
+        }
+    }
 
-            if (allPlayersDead)
+    private static void CheckAllPlayersDead()
+    {
+        bool allPlayersDead = true;
+
+        foreach (var player in activePlayers)
+        {
+            if (player == null) continue;
+
+            PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+
+            if (playerHealth != null && !playerHealth.IsDead)
             {
-                SceneManager.LoadScene("GameMenu");
+                allPlayersDead = false;
+                break;
             }
+        }
+
+        if (allPlayersDead && activePlayers.Count > 0)
+        {
+            ScoreManager.Instance.SaveHighScore();
+            SceneManager.LoadScene("GameMenu");
+        }
+    }
+
+        foreach (var player in activePlayers)
+        {
+            if (player == null) continue;
+
+            PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+
+            if (playerHealth != null && !playerHealth.IsDead)
+            {
+                allPlayersDead = false;
+                break;
+            }
+        }
+
+        if (allPlayersDead && activePlayers.Count > 0)
+        {
+            ScoreManager.Instance.SaveHighScore();
+            SceneManager.LoadScene("GameMenu");
         }
     }
 
