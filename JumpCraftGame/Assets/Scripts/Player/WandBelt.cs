@@ -35,6 +35,9 @@ public class WandBelt : MonoBehaviour
 
     [Header("HUD")]
     public TMP_FontAsset hudFont;
+    public RectTransform wandsContainer;
+    public RectTransform itemsContainer;
+    public RectTransform secondaryItemsContainer;
 
     [Header("Unlocks")]
     [Tooltip("Testing: start with every elemental staff instead of crafting them.")]
@@ -109,7 +112,7 @@ public class WandBelt : MonoBehaviour
 
     void Start()
     {
-        WandHud.Create(this);
+        WandHud.Create(this, wandsContainer, itemsContainer, secondaryItemsContainer);
         TakeStaff(true);
     }
 

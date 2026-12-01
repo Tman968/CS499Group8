@@ -31,6 +31,11 @@ public class WandHud : MonoBehaviour
     // The orb staff's glow, matching WandShooter's default staff.
     static readonly Color StaffGlow = new(0.45f, 1f, 0.4f, 1f);
 
+    [Header("Movable Containers")]
+    public RectTransform wandsContainer;
+    public RectTransform itemsContainer;
+    public RectTransform secondaryItemsContainer;
+
     class Slot
     {
         public RectTransform root;
@@ -46,24 +51,26 @@ public class WandHud : MonoBehaviour
     string hoverText;
     Color hoverColor;
 
-    public static WandHud Create(WandBelt belt)
+    public static WandHud Create(
+    WandBelt belt,
+    RectTransform wandsContainer = null,
+    RectTransform itemsContainer = null,
+    RectTransform secondaryItemsContainer = null)
     {
-        var go = new GameObject($"WandHudP{belt.PlayerNumber}", typeof(RectTransform));
+        var go = new GameObject($"WandHudP{belt.PlayerNumber}");
         var canvas = go.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        // Beneath the scene's HUD canvas, so the recipe book, menus and notifications cover it.
-        canvas.sortingOrder = -1;
         var scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280f, 720f);
-        scaler.matchWidthOrHeight = 0.5f;
-        // The pouch's slots are clicked to drop materials.
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
         go.AddComponent<GraphicRaycaster>();
+
         var hud = go.AddComponent<WandHud>();
         hud.belt = belt;
+        hud.wandsContainer = wandsContainer;
+        hud.itemsContainer = itemsContainer;
+        hud.secondaryItemsContainer = secondaryItemsContainer;
         hud.Build();
-        belt.Switched += hud.OnSwitched;
-        InventorySlot.Hovered += hud.OnHovered;
         return hud;
     }
 
@@ -94,6 +101,8 @@ public class WandHud : MonoBehaviour
         bar.pivot = corner;
         bar.anchoredPosition = new Vector2(left, BottomMargin);
         bar.sizeDelta = new Vector2(width, size + 40f);
+
+        var targetWandsContainer = wandsContainer != null ? wandsContainer : bar;
 
         slots = new Slot[count];
         for (var i = 0; i < count; i++)
@@ -130,6 +139,7 @@ public class WandHud : MonoBehaviour
             slots[i] = slot;
         }
 
+        var targetItemsContainer = itemsContainer != null ? itemsContainer : bar;
         var pouchTop = BuildPouch(bar, frameSprite, size + 16f);
 
         label = AddText(bar, "", 20f, Vector2.zero, new Vector2(420f, 28f));
@@ -141,10 +151,11 @@ public class WandHud : MonoBehaviour
         // In co-op, tag whose block this is.
         if (GameModeManager.IsMultiplayer)
         {
-            var tag = AddText(bar, $"P{belt.PlayerNumber}", 16f, Vector2.zero, new Vector2(40f, 20f));
+            var tag = AddText(bar, $"P{belt.PlayerNumber}", 20f, Vector2.zero, new Vector2(0f, 0f));
+            // var tag = AddText(bar, $" ", 16f, Vector2.zero, new Vector2(40f, 20f));
             tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(1f, 0f);
             tag.rectTransform.pivot = new Vector2(1f, 0f);
-            tag.rectTransform.anchoredPosition = new Vector2(0f, pouchTop + 4f);
+            tag.rectTransform.anchoredPosition = new Vector2(0f, 75f);
             tag.alignment = TextAlignmentOptions.Right;
             tag.color = new Color(0.78f, 0.74f, 0.84f);
         }
@@ -154,32 +165,59 @@ public class WandHud : MonoBehaviour
     // crafts; returns the height of the row's top edge.
     float BuildPouch(RectTransform bar, Sprite frameSprite, float bottom)
     {
+        var primaryTarget = itemsContainer != null ? itemsContainer : bar;
+        var secondaryTarget = secondaryItemsContainer;
         var beltSlot = SlotPx * Scale;
         var pitch = beltSlot + BeltGap;
-        var pouch = new GameObject("Pouch", typeof(RectTransform)).GetComponent<RectTransform>();
-        pouch.SetParent(bar, false);
-        pouch.anchorMin = pouch.anchorMax = pouch.pivot = Vector2.zero;
-        pouch.anchoredPosition = new Vector2(0f, bottom);
-        pouch.sizeDelta = new Vector2(WandBelt.SlotCount * pitch, PouchSlot);
+
+        var primaryPouch = CreatePouchRoot("PouchPrimary", primaryTarget, itemsContainer != null, bottom, pitch);
+        BuildMaterialButtons(primaryPouch, frameSprite, beltSlot, pitch, true, "Primary");
+
+        if (secondaryTarget != null)
+        {
+            var secondaryPouch = CreatePouchRoot("PouchSecondary", secondaryTarget, true, bottom, pitch);
+            BuildMaterialButtons(secondaryPouch, frameSprite, beltSlot, pitch, false, "Secondary");
+        }
+
+        return bottom + PouchSlot;
+    }
+
+    void BuildMaterialButtons(
+        RectTransform parentPouch,
+        Sprite frameSprite,
+        float beltSlot,
+        float pitch,
+        bool useBeltAlignment,
+        string suffix)
+    {
         var materials = ElementalItems.Materials;
 
         for (var i = 0; i < materials.Length; i++)
         {
             var m = materials[i];
-            var root = new GameObject($"Pouch{m.name.Replace(" ", "")}", typeof(RectTransform)).GetComponent<RectTransform>();
-            root.SetParent(pouch, false);
+            var cleanName = m.name.Replace(" ", "");
+            var root = new GameObject($"Pouch{cleanName}_{suffix}", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(parentPouch, false);
             root.anchorMin = root.anchorMax = root.pivot = Vector2.zero;
             root.sizeDelta = new Vector2(PouchSlot, PouchSlot);
-            // Over belt slot (element + 1): the left material of the pair, then the right one.
-            var staffCenter = ((int)m.element + 1) * pitch + beltSlot * 0.5f;
-            var pairLeft = staffCenter - PouchSlot - PouchGap * 0.5f;
-            var second = i > 0 && materials[i - 1].element == m.element;
-            root.anchoredPosition = new Vector2(pairLeft + (second ? PouchSlot + PouchGap : 0f), 0f);
+
+            if (useBeltAlignment)
+            {
+                var staffCenter = ((int)m.element + 1) * pitch + beltSlot * 0.5f;
+                var pairLeft = staffCenter - PouchSlot - PouchGap * 0.5f;
+                var second = i > 0 && materials[i - 1].element == m.element;
+                root.anchoredPosition = new Vector2(pairLeft + (second ? PouchSlot + PouchGap : 0f), 0f);
+            }
+            else
+            {
+                root.anchoredPosition = new Vector2(i * (PouchSlot + PouchGap), 0f);
+            }
 
             var frame = root.gameObject.AddComponent<Image>();
             frame.sprite = frameSprite;
             frame.color = Color.Lerp(new Color(0.7f, 0.66f, 0.75f), Elements.Glow(m.element), 0.35f);
             frame.raycastTarget = true;
+
             var button = root.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.ColorTint;
             button.targetGraphic = frame;
@@ -208,9 +246,17 @@ public class WandHud : MonoBehaviour
             slot.button = button;
             slot.Refresh(HUDManager.Instance != null ? HUDManager.Instance.GetItemCount(slot.playerID, m.id) : 0);
         }
-        return bottom + PouchSlot;
     }
 
+    RectTransform CreatePouchRoot(string name, RectTransform target, bool hasCustomContainer, float bottom, float pitch)
+    {
+        var pouch = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        pouch.SetParent(target, false);
+        pouch.anchorMin = pouch.anchorMax = pouch.pivot = Vector2.zero;
+        pouch.anchoredPosition = hasCustomContainer ? Vector2.zero : new Vector2(0f, bottom);
+        pouch.sizeDelta = new Vector2(WandBelt.SlotCount * pitch, PouchSlot);
+        return pouch;
+    }
     // The materials' art comes from the drop prefabs the ItemDropManager holds.
     static Sprite MaterialSprite(string id)
     {

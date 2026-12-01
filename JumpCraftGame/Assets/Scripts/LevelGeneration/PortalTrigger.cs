@@ -57,7 +57,6 @@ public class PortalTrigger : MonoBehaviour
         {
             transitionStarted = true;
             levelManager.AdvanceLevel();
-            hasKey = false;
         }
     }
 }
