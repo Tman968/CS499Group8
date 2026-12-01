@@ -1,42 +1,22 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState
 } from "react";
+import { apiRequest } from "../lib/apiRequest";
 
 const AuthContext = createContext(null);
-
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3001";
-
-async function apiRequest(path, options = {}) {
-  let response;
-
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      credentials: "include",
-      ...options
-    });
-  } catch {
-    throw new Error("Cannot connect to JumpCraft server.");
-  }
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(data.error || "Request failed");
-    error.status = response.status;
-    throw error;
-  }
-
-  return data;
-}
 
 export function AuthProvider({ children }) {
   const [player, setPlayer] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [sessionError, setSessionError] = useState("");
+
+  const expireSession = useCallback((expectedPlayer) => {
+    setPlayer((currentPlayer) => currentPlayer === expectedPlayer ? null : currentPlayer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -95,7 +75,8 @@ export function AuthProvider({ children }) {
         sessionError,
         login,
         register,
-        logout
+        logout,
+        expireSession
       }}
     >
       {children}

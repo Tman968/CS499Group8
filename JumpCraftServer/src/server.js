@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { pool } from './lib/database.js';
 import authRouter from './routes/auth.js';
+import scoresRouter from './routes/scores.js';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 
@@ -53,6 +54,7 @@ app.use(session({
 
 // Creates first authentication route for registering and logging in users
 app.use('/api/auth', authRouter);
+app.use('/api/scores', scoresRouter);
 
 // Test API endpoint
 app.get('/api/health', (req, res) => {
