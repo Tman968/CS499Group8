@@ -1,0 +1,53 @@
+.statistics-page {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.statistics-page h2 {
+  font-size: 30px;
+}
+
+.statistics-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.statistics-summary > div {
+  padding: 1rem;
+  border-radius: 8px;
+  background-color: #e9ecef;
+  color: #222;
+}
+
+.statistics-summary > div:last-child {
+  background-color: #b1f1bd;
+}
+
+.statistics-summary dd {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.statistics-history {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.statistics-history th,
+.statistics-history td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #d9e5ee;
+}
+
+.statistics-history th {
+  background-color: #addcff;
+  color: #222;
+}
+
+.statistics-history :is(th, td):last-child {
+  text-align: right;
+  white-space: nowrap;
+}

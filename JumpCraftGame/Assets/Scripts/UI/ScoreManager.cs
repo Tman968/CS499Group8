@@ -16,6 +16,13 @@ public class ScoreManager : MonoBehaviour
 
     private const string HighScoreKey = "JumpCraft_HighScore";
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    private static extern void JumpCraftReportCompletedRun(string runId, int score);
+
+    private string runId;
+#endif
+
     private void Awake()
     {
         if (Instance == null)
@@ -25,6 +32,10 @@ public class ScoreManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        runId = System.Guid.NewGuid().ToString("D");
+#endif
 
         highScore = PlayerPrefs.GetInt(HighScoreKey, 0);
         UpdateScoreUI();
@@ -52,6 +63,13 @@ public class ScoreManager : MonoBehaviour
 
             UpdateScoreUI();
         }
+    }
+
+    public void ReportCompletedRun()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        JumpCraftReportCompletedRun(runId, currentScore);
+#endif
     }
 
     private void UpdateScoreUI()

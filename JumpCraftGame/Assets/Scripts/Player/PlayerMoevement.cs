@@ -332,6 +332,7 @@ public class PlayerMovement : MonoBehaviour
             if (ScoreManager.Instance != null)
             {
                 ScoreManager.Instance.SaveHighScore();
+                ScoreManager.Instance.ReportCompletedRun();
             }
 
             SceneManager.LoadScene("GameMenu");
