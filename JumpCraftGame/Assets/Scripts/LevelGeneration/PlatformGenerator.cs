@@ -26,6 +26,7 @@ public class PlatformGenerator : MonoBehaviour
     public LevelManager levelManager;
     private int portalSpawnIndex;
     private int craftingPlatformSpawnIndex;
+    private int guaranteedSkeletonPlatformIndex;
     private int platformCount = 0;
     private bool portalSpawned = false;
 
@@ -77,6 +78,9 @@ public class PlatformGenerator : MonoBehaviour
         CalculatePortalRange();
         portalSpawnIndex = Random.Range(minPortalPlatforms, maxPortalPlatforms + 1);
         craftingPlatformSpawnIndex = Random.Range(2, portalSpawnIndex);
+        ChooseGuaranteedSkeletonPlatform();
+        if (dressing != null)
+            dressing.SetGuaranteedSkeletonPlatform(guaranteedSkeletonPlatformIndex);
         Debug.Log("Level " + currentLevel +
           " portal will spawn at platform " + portalSpawnIndex);
 
@@ -185,31 +189,6 @@ public class PlatformGenerator : MonoBehaviour
         }
     }
 
-    /*void GeneratePlatforms()               *******Old Method --- Saved for backup********
-    {
-        float spawnLimit = player.position.x + spawnAheadDistance;
-        float randomHeight = 0f;
-        float highestY = 0f;
-        while (nextSpawnX < spawnLimit)
-        {
-            highestY = Mathf.Min(maxY, previousPlatformY + maxJumpHeight);
-            randomHeight = Random.Range(minY, highestY);
-            //Vector3 spawnPosition = new Vector3(nextSpawnX,platformY,platformZ);
-            Vector3 spawnPosition = new Vector3(nextSpawnX, randomHeight, platformZ);
-
-            GameObject newPlatform = Instantiate(platformPrefab,spawnPosition,Quaternion.identity);
-            Debug.Log("Spawned platform at Y: " + randomHeight);
-
-            spawnedPlatforms.Add(newPlatform);
-            if (dressing != null) dressing.Decorate(newPlatform, lastPlatform);
-            lastPlatform = newPlatform;
-
-            nextSpawnX += platformWidth + gapBetweenPlatforms;
-
-            previousPlatformY = newPlatform.transform.position.y;
-        }
-    }*/
-
     void CleanupPlatforms()
     {
 
@@ -301,6 +280,9 @@ public class PlatformGenerator : MonoBehaviour
         );
         // New level crafting Island generation
         craftingPlatformSpawnIndex = Random.Range(2, portalSpawnIndex);
+        ChooseGuaranteedSkeletonPlatform();
+        if (dressing != null)
+            dressing.SetGuaranteedSkeletonPlatform(guaranteedSkeletonPlatformIndex);
 
         Debug.Log("Starting Level. Portal will spawn at platform " + portalSpawnIndex);
 
@@ -310,6 +292,41 @@ public class PlatformGenerator : MonoBehaviour
             startRenderer.bounds.max.y + 2f,
             startingPlatform.position.z
         );
+    }
+
+    void ChooseGuaranteedSkeletonPlatform()
+    {
+        List<int> eligiblePlatforms = new List<int>();
+        int regularPlatformsSeen = 0;
+
+        for (int i = 1; i < portalSpawnIndex; i++)
+        {
+            // Crafting platforms cannot contain skeletons.
+            if (i == craftingPlatformSpawnIndex)
+                continue;
+
+            regularPlatformsSeen++;
+
+            // Preserve the bare-platform introduction.
+            if (dressing != null && regularPlatformsSeen <= dressing.barePlatforms)
+                continue;
+
+            eligiblePlatforms.Add(regularPlatformsSeen);
+        }
+
+        if (eligiblePlatforms.Count == 0)
+        {
+            guaranteedSkeletonPlatformIndex = -1;
+            Debug.LogWarning("No eligible platform found for guaranteed skeleton.");
+            return;
+        }
+
+        guaranteedSkeletonPlatformIndex = eligiblePlatforms[
+            Random.Range(0, eligiblePlatforms.Count)
+        ];
+
+        Debug.Log("Guaranteed skeleton selected for platform " +
+                  guaranteedSkeletonPlatformIndex);
     }
 
     void CalculatePortalRange()

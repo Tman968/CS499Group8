@@ -20,10 +20,12 @@ public class PortalTrigger : MonoBehaviour
     {
         if (transitionStarted) return;
 
-        if (other.CompareTag("Player1"))
+        bool hasKey = HUDManager.Instance != null && HUDManager.Instance.hasKey;
+
+        if (other.CompareTag("Player1") && hasKey)
             player1Entered = true;
 
-        if (other.CompareTag("Player2"))
+        if (other.CompareTag("Player2") && hasKey)
             player2Entered = true;
 
         CheckPlayers();

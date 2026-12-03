@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityPipeline.Microsoft.CodeAnalysis.CSharp.Syntax;
 
 /// <summary>
 /// Furnishes each new platform from PlatformGenerator with things the wands can work on: black
@@ -34,8 +35,10 @@ public class LevelDressing : MonoBehaviour
     [Tooltip("Platforms after the start that are left bare, to ease the player in.")]
     public int barePlatforms = 1;
 
-    GameObject skeletonTemplate;
+    public GameObject skeletonPrefab;
     int platformsSeen;
+    int guaranteedSkeletonPlatformIndex;
+    bool guaranteedSkeletonSpawned;
 
     void Awake() => Instance = this;
 
@@ -44,18 +47,26 @@ public class LevelDressing : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    void Start() => EnsureTemplate();
+    void Start() { }
 
     /// <summary>A new level: ease the player in again, and clear the old level's puddles, lava and ice.</summary>
     public void ResetForNewLevel()
     {
         platformsSeen = 0;
+        guaranteedSkeletonSpawned = false;
         SurfaceGrid.ClearAll();
+    }
+
+    public void SetGuaranteedSkeletonPlatform(int platformIndex)
+    {
+        guaranteedSkeletonPlatformIndex = platformIndex;
+        guaranteedSkeletonSpawned = false;
     }
 
     // Keeps an inactive copy of the scene's skeleton to spawn more from. Made on first use, since
     // PlatformGenerator may furnish its first platforms before this object's Start.
-    void EnsureTemplate()
+
+    /*void EnsureTemplate()              =========Removed for better testing of spawning skeletons without the initial skeleton on spawn island============
     {
         if (skeletonTemplate != null) return;
         var original = FindAnyObjectByType<Skeleton>();
@@ -65,14 +76,15 @@ public class LevelDressing : MonoBehaviour
         skeletonTemplate = Instantiate(original.gameObject, transform);
         skeletonTemplate.name = "SkeletonTemplate";
         original.gameObject.SetActive(wasActive);
-    }
+
+    }*/
 
     /// <summary>Furnishes a platform just spawned, and maybe the gap before it.</summary>
     public void Decorate(GameObject platform, GameObject previous)
     {
         platformsSeen++;
         if (platformsSeen <= barePlatforms) return;
-        EnsureTemplate();
+        //EnsureTemplate();
         Physics2D.SyncTransforms();
         var col = platform.GetComponentInChildren<Collider2D>();
         if (col == null) return;
@@ -81,6 +93,25 @@ public class LevelDressing : MonoBehaviour
         var slotWidth = b.size.x / 3f;
         var free = new[] { true, true, true };
         float SlotX(int slot) => b.min.x + slotWidth * (slot + 0.5f);
+
+        int guaranteedSkeletonSlot = -1;
+
+        if (!guaranteedSkeletonSpawned && platformsSeen >= guaranteedSkeletonPlatformIndex)
+        {
+            guaranteedSkeletonSlot = Random.Range(0, 3);
+            free[guaranteedSkeletonSlot] = false;
+
+            GameObject skeleton = SpawnSkeleton(
+                new Vector2(SlotX(guaranteedSkeletonSlot), top + 0.3f),
+                platform.transform
+            );
+
+            if (skeleton != null)
+                guaranteedSkeletonSpawned = true;
+            else
+                free[guaranteedSkeletonSlot] = true;
+        }
+
         int TakeSlot()
         {
             var start = Random.Range(0, 3);
@@ -128,10 +159,14 @@ public class LevelDressing : MonoBehaviour
         }
         if (bladeArt != null && Random.value < pendulumChance)
             PendulumHazard.Create(bladeArt, new Vector2(b.center.x + Random.Range(-0.5f, 0.5f), top + 5.2f), 3.2f, platform.transform);
-        if (skeletonTemplate != null && Random.value < skeletonChance)
+        if (platformsSeen != guaranteedSkeletonPlatformIndex)
         {
-            var slot = TakeSlot();
-            if (slot >= 0) SpawnSkeleton(new Vector2(SlotX(slot), top + 0.3f), platform.transform);
+            if(skeletonPrefab != null && Random.value < skeletonChance)
+            {
+                var slot = TakeSlot();
+                if (slot >= 0)
+                    SpawnSkeleton(new Vector2(SlotX(slot), top + 0.3f), platform.transform);
+            }
         }
 
         if (liftArt != null && previous != null && Random.value < liftChance) AddLift(previous, b, platform.transform);
@@ -155,9 +190,9 @@ public class LevelDressing : MonoBehaviour
 
     public GameObject SpawnSkeleton(Vector2 at, Transform parent = null)
     {
-        EnsureTemplate();
-        if (skeletonTemplate == null) return null;
-        var skeleton = Instantiate(skeletonTemplate, at, Quaternion.identity, parent);
+        if (skeletonPrefab == null) return null;
+
+        var skeleton = Instantiate(skeletonPrefab, at, Quaternion.identity, parent);
         skeleton.name = "Skeleton";
         skeleton.SetActive(true);
         return skeleton;
