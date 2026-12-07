@@ -51,6 +51,7 @@ public class PlayerMovement : MonoBehaviour
     private bool wasGrounded = true;
     private float fallSpeed;    // fastest downward speed since leaving the ground, for the landing sound
     private bool mouseAttackHeld;
+    private bool padClickOnHud;
     private bool mouseAiming;
 
     // Read by CameraFollow to track the height of the ground the player is standing on.
@@ -251,12 +252,19 @@ public class PlayerMovement : MonoBehaviour
                     jumpPressed = true;
                 }
 
+                // Pulling the trigger with the crosshair on this player's HUD equips the staff or
+                // drops the material under it, like a mouse click, and isn't an attack until let go.
                 if (pad.rightTrigger.wasPressedThisFrame)
                 {
-                    AttackPressed = true;
+                    padClickOnHud = crosshair != null && crosshair.TryClickHud();
+                    if (!padClickOnHud) AttackPressed = true;
                 }
 
-                if (pad.rightTrigger.isPressed)
+                if (!pad.rightTrigger.isPressed)
+                {
+                    padClickOnHud = false;
+                }
+                else if (!padClickOnHud)
                 {
                     AttackHeld = true;
                 }

@@ -21,10 +21,12 @@ public class PlayerCrosshair : MonoBehaviour
 
     private Vector2 screenPosition;
     private Camera cam;
+    private WandBelt belt;
 
     void Start()
     {
         cam = Camera.main;
+        belt = GetComponent<WandBelt>();
         if (crosshairUI != null)
         {
             // Initialize crosshair in the center of the screen
@@ -79,6 +81,44 @@ public class PlayerCrosshair : MonoBehaviour
 
         // Apply the updated position to the UI Image RectTransform
         crosshairUI.position = screenPosition;
+
+        // Tell this player's HUD what the crosshair is resting on, so it can highlight and name it.
+        var hud = WandHud.For(playerID);
+        if (hud != null)
+        {
+            if (PointsAtHud) hud.SetCrosshairTarget(hud.BeltSlotAt(screenPosition), InventorySlot.At(playerID, screenPosition));
+            else hud.SetCrosshairTarget(-1, null);
+        }
+    }
+
+    /// <summary>
+    /// True if this is a controller crosshair that is on screen and can pick things on the HUD
+    /// (the mouse player clicks the HUD directly instead).
+    /// </summary>
+    bool PointsAtHud => !useMouse && crosshairUI != null && crosshairUI.gameObject.activeInHierarchy;
+
+    /// <summary>
+    /// The controller's "click": if the crosshair is on one of this player's belt slots, takes that
+    /// staff in hand; if it is on one of their crafting materials, drops one. Returns true if the
+    /// crosshair was on the HUD (so the trigger pull isn't also an attack), even if nothing happened.
+    /// </summary>
+    public bool TryClickHud()
+    {
+        if (!PointsAtHud) return false;
+
+        var material = InventorySlot.At(playerID, screenPosition);
+        if (material != null)
+        {
+            if (material.Count > 0) material.Drop();
+            return true;
+        }
+
+        var hud = WandHud.For(playerID);
+        var slot = hud != null ? hud.BeltSlotAt(screenPosition) : -1;
+        if (slot < 0) return false;
+        if (belt == null) belt = GetComponent<WandBelt>();
+        if (belt != null) belt.SelectSlot(slot);
+        return true;
     }
 
     /// <summary>

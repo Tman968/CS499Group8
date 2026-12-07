@@ -9,6 +9,7 @@ using UnityEngine.UI;
 /// One player's slot for one kind of item in the HUD inventory (the elemental crafting materials).
 /// It shows the item and how many the player carries, greyed out at zero; clicking it drops one
 /// in front of that player (ItemDropManager), where it can be crafted with on a crafting island.
+/// A controller player does the same by pulling the trigger with their crosshair on it (see At).
 /// HUDManager.UpdateUI refreshes every slot whenever an inventory changes.
 /// </summary>
 public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
@@ -45,6 +46,26 @@ public class InventorySlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void Drop()
     {
         if (ItemDropManager.Instance != null) ItemDropManager.Instance.DropItem(playerID, itemID);
+    }
+
+    /// <summary>
+    /// The player's slot under a screen point (a controller crosshair), or null. Only slots that
+    /// are on screen count, so a pouch slid away in a closed panel can't be picked.
+    /// </summary>
+    public static InventorySlot At(int playerID, Vector2 screenPoint)
+    {
+        foreach (var slot in All)
+        {
+            if (slot.playerID != playerID) continue;
+            var rect = slot.transform as RectTransform;
+            if (rect == null) continue;
+            var canvas = slot.GetComponentInParent<Canvas>();
+            if (canvas == null || !canvas.enabled) continue;
+            canvas = canvas.rootCanvas;
+            var cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            if (RectTransformUtility.RectangleContainsScreenPoint(rect, screenPoint, cam)) return slot;
+        }
+        return null;
     }
 
     public void OnPointerEnter(PointerEventData eventData) => Hovered?.Invoke(this);

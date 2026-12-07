@@ -14,6 +14,9 @@ using UnityEngine.UI;
 /// carries. Clicking one drops it in front of the wizard, to craft with on a crafting island
 /// (two of a kind, side by side, make one staff); hovering names it.
 ///
+/// A controller player does the same with their crosshair (PlayerCrosshair): resting it on a belt
+/// slot or a material highlights and names it, and pulling the trigger equips or drops it.
+///
 /// Player 1's block sits in the bottom-left of the screen (above the item notifications), Player 2's beside it.
 /// Built at runtime, so it needs nothing in the scene.
 /// </summary>
@@ -43,6 +46,8 @@ public class WandHud : MonoBehaviour
         public TextMeshProUGUI key;
     }
 
+    static readonly System.Collections.Generic.List<WandHud> all = new();
+
     WandBelt belt;
     Slot[] slots;
     TextMeshProUGUI label;
@@ -50,6 +55,60 @@ public class WandHud : MonoBehaviour
     int labelSlot;
     string hoverText;
     Color hoverColor;
+    // What a controller player's crosshair is resting on: a belt slot (-1 for none) or a material.
+    int crosshairSlot = -1;
+    InventorySlot crosshairMaterial;
+
+    /// <summary>The HUD of player 1 or 2, or null if it hasn't been built.</summary>
+    public static WandHud For(int playerNumber)
+    {
+        foreach (var hud in all)
+            if (hud != null && hud.belt != null && hud.belt.PlayerNumber == playerNumber) return hud;
+        return null;
+    }
+
+    /// <summary>The belt slot (0 the orb staff, 1-4 the elemental staffs) under a screen point, or -1.</summary>
+    public int BeltSlotAt(Vector2 screenPoint)
+    {
+        if (slots == null) return -1;
+        for (var i = 0; i < slots.Length; i++)
+            if (RectTransformUtility.RectangleContainsScreenPoint(slots[i].root, screenPoint, null)) return i;
+        return -1;
+    }
+
+    /// <summary>Tells the HUD what this player's controller crosshair is on, so it can highlight and name it.</summary>
+    public void SetCrosshairTarget(int beltSlot, InventorySlot material)
+    {
+        crosshairSlot = beltSlot;
+        if (material == crosshairMaterial) return;
+        // The material under the crosshair swells a little.
+        if (crosshairMaterial != null) crosshairMaterial.transform.localScale = Vector3.one;
+        crosshairMaterial = material;
+        if (crosshairMaterial != null) crosshairMaterial.transform.localScale = Vector3.one * 1.15f;
+    }
+
+    // The label for whatever the crosshair is on, or null.
+    bool CrosshairLabel(out string text, out Color color)
+    {
+        text = null;
+        color = Color.white;
+        if (crosshairMaterial != null && ElementalItems.TryGetMaterial(crosshairMaterial.itemID, out var m))
+        {
+            text = crosshairMaterial.Count > 0 ? $"{m.name}  (RT to drop)" : m.name;
+            color = Elements.Glow(m.element);
+            return true;
+        }
+        if (crosshairSlot >= 0)
+        {
+            var owned = belt.HasSlot(crosshairSlot);
+            text = !owned ? $"{SlotName(crosshairSlot)}  (not crafted)"
+                : belt.CurrentSlot == crosshairSlot ? SlotName(crosshairSlot)
+                : $"{SlotName(crosshairSlot)}  (RT to equip)";
+            color = owned ? SlotGlow(crosshairSlot) : new Color(0.6f, 0.56f, 0.64f);
+            return true;
+        }
+        return false;
+    }
 
     public static WandHud Create(
     WandBelt belt,
@@ -71,11 +130,14 @@ public class WandHud : MonoBehaviour
         hud.itemsContainer = itemsContainer;
         hud.secondaryItemsContainer = secondaryItemsContainer;
         hud.Build();
+        all.Add(hud);
         return hud;
     }
 
     void OnDestroy()
     {
+        all.Remove(this);
+        if (crosshairMaterial != null) crosshairMaterial.transform.localScale = Vector3.one;
         if (belt != null) belt.Switched -= OnSwitched;
         InventorySlot.Hovered -= OnHovered;
     }
@@ -349,6 +411,8 @@ public class WandHud : MonoBehaviour
             slot.glow.color = glowColor.WithAlpha(0.55f + 0.2f * Mathf.Sin(time * 4f));
             slot.frame.color = selected ? Color.Lerp(Color.white, glowColor, 0.25f)
                 : owned ? new Color(0.7f, 0.66f, 0.75f) : new Color(0.42f, 0.39f, 0.46f);
+            // A controller crosshair resting on the slot lights its rim.
+            if (crosshairSlot == i && !selected) slot.frame.color = Color.Lerp(slot.frame.color, Color.white, 0.45f);
             // Not crafted yet: a faint shadow of the staff to come.
             slot.icon.color = !owned ? new Color(0.3f, 0.27f, 0.34f, 0.55f)
                 : burnt ? new Color(0.35f, 0.3f, 0.32f)
@@ -373,6 +437,11 @@ public class WandHud : MonoBehaviour
             {
                 label.text = hoverText;
                 label.color = hoverColor;
+            }
+            else if (CrosshairLabel(out var crossText, out var crossColor))
+            {
+                label.text = crossText;
+                label.color = crossColor;
             }
             else
             {
