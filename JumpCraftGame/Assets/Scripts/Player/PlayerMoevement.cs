@@ -1,8 +1,23 @@
 using UnityEngine;
-// Required if you ever use advanced Input System features,
-// though using Key.current works directly with Keyboard.current
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
+/// <summary>
+/// Reads one player's controls and moves their wizard.
+///
+/// Controls are assigned by how many gamepads are plugged in (see Start): Player 1 on WASD + mouse
+/// or the first gamepad, Player 2 on the arrow keys or a gamepad. Input is read in Update; the
+/// movement itself runs in FixedUpdate with traction: snappy on stone, sliding on frost and ice,
+/// carried along by wind and blasts (ElementStatus drift) and lifted by updrafts.
+///
+/// Attacks: the starting orb staff fires one orb per press (WandShooter). A crafted elemental
+/// staff pours while the attack is held; WandCaster reads AttackHeld and AimPoint from here, and
+/// WandBelt reads WeaponSlotPicked and WeaponCycle to swap weapons. This runs before both
+/// (DefaultExecutionOrder), so they always see this frame's input.
+/// </summary>
+[DefaultExecutionOrder(-50)]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement Settings")]
@@ -22,6 +37,10 @@ public class PlayerMovement : MonoBehaviour
     public float maxLiftSpeed = 9f;
 
     private Rigidbody2D rb;
+    private WizardAnimator wizard;
+    private WandShooter shooter;
+    private WandBelt belt;
+    private PlayerCrosshair crosshair;
     private PlayerHealth health;
     private ElementStatus status;
     private bool isGrounded = true;
@@ -31,8 +50,11 @@ public class PlayerMovement : MonoBehaviour
     private readonly RaycastHit2D[] groundHits = new RaycastHit2D[4];
     private bool wasGrounded = true;
     private float fallSpeed;    // fastest downward speed since leaving the ground, for the landing sound
+    private bool mouseAttackHeld;
+    private bool padClickOnHud;
+    private bool mouseAiming;
 
-    //Read by CameraFollow to track the height of the ground the player is standing on.
+    // Read by CameraFollow to track the height of the ground the player is standing on.
     public bool IsGrounded => isGrounded;
 
     /// <summary>True while the feet are on solid ground this physics step (not just since the last landing).</summary>
@@ -41,56 +63,357 @@ public class PlayerMovement : MonoBehaviour
     /// <summary>True while standing on frost, an ice sheet or an ice block.</summary>
     public bool OnIce { get; private set; }
 
+    /// <summary>The attack was pressed this frame (the orb staff fires on this).</summary>
+    public bool AttackPressed { get; private set; }
+
+    /// <summary>The attack is held down (an elemental staff pours while this is true).</summary>
+    public bool AttackHeld { get; private set; }
+
+    /// <summary>Weapon slot picked this frame: 0 the orb staff, 1-4 the fire, ice, lightning and wind staffs; -1 for none.</summary>
+    public int WeaponSlotPicked { get; private set; } = -1;
+
+    /// <summary>-1 or +1 to step through the weapons this frame, 0 for none.</summary>
+    public int WeaponCycle { get; private set; }
+
+    /// <summary>True when this player is on WASD + mouse, so the HUD can show the number keys.</summary>
+    public bool UsesMainKeyboard => !useArrowKeys && (!useGamepad || IsSinglePlayerHybridP1);
+
+    [Header("Player Assignment")]
+    [Tooltip("Check this if this script instance represents Player 2.")]
+    public bool isPlayerTwo = false;
+
+    [Header("Controls Setup")]
+    [Tooltip("Check this box on Player 2's script component so they use Arrow Keys instead of WASD (if using keyboard)")]
+    public bool useArrowKeys = false;
+
+    [Header("Controller Setup (PS4 / Xbox)")]
+    [Tooltip("Check this to use a connected Gamepad instead of keyboard keys for this player.")]
+    public bool useGamepad = false;
+
+    [Tooltip("0 for the first plugged-in controller, 1 for the second controller.")]
+    public int gamepadIndex = 0;
+
+    private static List<PlayerMovement> activePlayers = new List<PlayerMovement>();
+    private static bool isLoadingGameOver = false;
+
+    private bool IsSinglePlayerHybridP1 =>
+        !isPlayerTwo && !GameModeManager.IsMultiplayer && Gamepad.all.Count == 1;
+
+    private void OnEnable()
+    {
+        // Reset the game-over flag when a new set of players becomes active.
+        if (activePlayers.Count == 0)
+        {
+            isLoadingGameOver = false;
+        }
+
+        if (!activePlayers.Contains(this))
+        {
+            activePlayers.Add(this);
+        }
+    }
+
+    private void OnDisable()
+    {
+        activePlayers.Remove(this);
+    }
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        wizard = GetComponent<WizardAnimator>();
+        shooter = GetComponent<WandShooter>();
+        belt = GetComponent<WandBelt>();
+        crosshair = GetComponent<PlayerCrosshair>();
         health = GetComponent<PlayerHealth>();
         status = GetComponent<ElementStatus>();
 
         // No friction, so running into the side of a platform after a missed jump slides you
         // down it instead of pinning you to the wall. Movement sets velocity directly, so this
         // doesn't make the ground slippery.
-        var slippery = new PhysicsMaterial2D("PlayerNoFriction") { friction = 0f, bounciness = 0f };
+        var slippery = new PhysicsMaterial2D("PlayerNoFriction")
+        {
+            friction = 0f,
+            bounciness = 0f
+        };
+
         foreach (var playerCollider in GetComponents<Collider2D>())
         {
             playerCollider.sharedMaterial = slippery;
+        }
+
+        // --- AUTOMATIC CONTROLLER & PLAYER ASSIGNMENT LOGIC ---
+        int controllerCount = Gamepad.all.Count;
+
+        if (controllerCount == 0)
+        {
+            // 0 Controllers: Player 1 uses keyboard, Player 2 uses arrow keys.
+            if (!isPlayerTwo)
+            {
+                useGamepad = false;
+                useArrowKeys = false;
+            }
+            else
+            {
+                useGamepad = false;
+                useArrowKeys = true;
+            }
+        }
+        else if (controllerCount == 1)
+        {
+            // 1 Controller:
+            // - Single-Player P1: enables gamepad 0 while also allowing keyboard/mouse in Update().
+            // - Multiplayer: Player 1 uses keyboard, Player 2 uses Gamepad 0.
+            if (!isPlayerTwo)
+            {
+                if (!GameModeManager.IsMultiplayer)
+                {
+                    useGamepad = true;
+                    gamepadIndex = 0;
+                    useArrowKeys = false;
+                }
+                else
+                {
+                    useGamepad = false;
+                    useArrowKeys = false;
+                }
+            }
+            else
+            {
+                useGamepad = true;
+                gamepadIndex = 0;
+            }
+        }
+        else
+        {
+            // 2 or more Controllers: Player 1 uses Gamepad 0, Player 2 uses Gamepad 1.
+            if (!isPlayerTwo)
+            {
+                useGamepad = true;
+                gamepadIndex = 0;
+            }
+            else
+            {
+                useGamepad = true;
+                gamepadIndex = 1;
+            }
         }
     }
 
     void Update()
     {
-        // Make sure a keyboard is connected
-        if (Keyboard.current == null) return;
+        // Check whether all players have died.
+        CheckAllPlayersDead();
 
-        // No control once dead
+        AttackPressed = false;
+        AttackHeld = false;
+        WeaponSlotPicked = -1;
+        WeaponCycle = 0;
+        mouseAiming = false;
+
+        // Do not allow a dead player to move.
         if (health != null && health.IsDead)
         {
             moveInput = 0f;
             return;
         }
 
-        // 1. Left and Right Movement (A and D keys)
+        if (rb == null)
+            return;
+
         moveInput = 0f;
-        if (Keyboard.current.aKey.isPressed) moveInput = -1f; // Move left
-        if (Keyboard.current.dKey.isPressed) moveInput = 1f;  // Move right
+        bool jumpPressed = false;
 
-        // 2. Jumping (W key). Applied in FixedUpdate with the rest of the movement.
-        if (Keyboard.current.wKey.wasPressedThisFrame && isGrounded && (status == null || !status.IsStunned))
-            jumpQueued = true;
-
-        // 3. Wand attacks are handled by WandCaster.
-
-        // 4. Death check (falling below y = -8): Moves player back to main menu (death screen can be implemented later, or have a revive system with multiplayer?)
-        if (transform.position.y <= -8)
+        // --- GAMEPAD INPUT ---
+        if (useGamepad)
         {
-            Sfx.PlayFlat("sting_death");
-            MusicDirector.PlayerDied();
-            UnityEngine.SceneManagement.SceneManager.LoadScene("GameMenu");
+            Gamepad pad = null;
+
+            if (Gamepad.all.Count > gamepadIndex)
+            {
+                pad = Gamepad.all[gamepadIndex];
+            }
+            else if (Gamepad.current != null)
+            {
+                pad = Gamepad.current;
+            }
+
+            if (pad != null)
+            {
+                float stickX = pad.leftStick.x.ReadValue();
+
+                if (Mathf.Abs(stickX) >= 0.2f)
+                {
+                    moveInput = Mathf.Sign(stickX);
+                }
+
+                if (pad.buttonSouth.wasPressedThisFrame)
+                {
+                    jumpPressed = true;
+                }
+
+                // Pulling the trigger with the crosshair on this player's HUD equips the staff or
+                // drops the material under it, like a mouse click, and isn't an attack until let go.
+                if (pad.rightTrigger.wasPressedThisFrame)
+                {
+                    padClickOnHud = crosshair != null && crosshair.TryClickHud();
+                    if (!padClickOnHud) AttackPressed = true;
+                }
+
+                if (!pad.rightTrigger.isPressed)
+                {
+                    padClickOnHud = false;
+                }
+                else if (!padClickOnHud)
+                {
+                    AttackHeld = true;
+                }
+
+                // Bumpers step through the staffs this player has.
+                if (pad.leftShoulder.wasPressedThisFrame) WeaponCycle = -1;
+                if (pad.rightShoulder.wasPressedThisFrame) WeaponCycle = 1;
+            }
         }
+
+        // --- KEYBOARD INPUT (Primary or Hybrid Single-Player P1) ---
+        if (!useGamepad || IsSinglePlayerHybridP1)
+        {
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+
+            if (keyboard != null)
+            {
+                if (useArrowKeys)
+                {
+                    if (keyboard.leftArrowKey.isPressed)
+                        moveInput = -1f;
+
+                    if (keyboard.rightArrowKey.isPressed)
+                        moveInput = 1f;
+
+                    if (keyboard.upArrowKey.wasPressedThisFrame)
+                        jumpPressed = true;
+
+                    // Numpad 1-5 pick a staff; Right Shift steps to the next one.
+                    if (keyboard.numpad1Key.wasPressedThisFrame) WeaponSlotPicked = 0;
+                    if (keyboard.numpad2Key.wasPressedThisFrame) WeaponSlotPicked = 1;
+                    if (keyboard.numpad3Key.wasPressedThisFrame) WeaponSlotPicked = 2;
+                    if (keyboard.numpad4Key.wasPressedThisFrame) WeaponSlotPicked = 3;
+                    if (keyboard.numpad5Key.wasPressedThisFrame) WeaponSlotPicked = 4;
+                    if (keyboard.rightShiftKey.wasPressedThisFrame) WeaponCycle = 1;
+                }
+                else
+                {
+                    if (keyboard.aKey.isPressed)
+                        moveInput = -1f;
+
+                    if (keyboard.dKey.isPressed)
+                        moveInput = 1f;
+
+                    if (keyboard.wKey.wasPressedThisFrame)
+                        jumpPressed = true;
+
+                    // 1 is the orb staff, 2-5 the fire, ice, lightning and wind staffs; Q/E and
+                    // the mouse wheel step through the ones this player has.
+                    if (keyboard.digit1Key.wasPressedThisFrame) WeaponSlotPicked = 0;
+                    if (keyboard.digit2Key.wasPressedThisFrame) WeaponSlotPicked = 1;
+                    if (keyboard.digit3Key.wasPressedThisFrame) WeaponSlotPicked = 2;
+                    if (keyboard.digit4Key.wasPressedThisFrame) WeaponSlotPicked = 3;
+                    if (keyboard.digit5Key.wasPressedThisFrame) WeaponSlotPicked = 4;
+                    if (keyboard.qKey.wasPressedThisFrame) WeaponCycle = -1;
+                    if (keyboard.eKey.wasPressedThisFrame) WeaponCycle = 1;
+                    if (mouse != null)
+                    {
+                        var scroll = mouse.scroll.ReadValue().y;
+                        if (scroll > 0.5f) WeaponCycle = -1;
+                        else if (scroll < -0.5f) WeaponCycle = 1;
+                    }
+                }
+
+                // A click that starts on the HUD isn't an attack.
+                bool clickedWorld =
+                    mouse != null &&
+                    mouse.leftButton.wasPressedThisFrame &&
+                    (EventSystem.current == null ||
+                    !EventSystem.current.IsPointerOverGameObject());
+
+                if (mouse != null)
+                {
+                    if (clickedWorld) mouseAttackHeld = true;
+                    if (!mouse.leftButton.isPressed) mouseAttackHeld = false;
+                }
+
+                if (keyboard.spaceKey.wasPressedThisFrame || clickedWorld)
+                {
+                    AttackPressed = true;
+                }
+
+                if (keyboard.spaceKey.isPressed || mouseAttackHeld)
+                {
+                    AttackHeld = true;
+                }
+
+                mouseAiming = mouseAttackHeld && !useArrowKeys;
+            }
+        }
+
+        // --- JUMP --- (applied in FixedUpdate with the rest of the movement)
+        if (jumpPressed && isGrounded && (status == null || !status.IsStunned))
+        {
+            jumpQueued = true;
+        }
+
+        // --- ORB STAFF ATTACK --- (crafted elemental staffs pour instead: see WandCaster)
+        bool orbStaffInHand = belt == null || belt.StaffInHand;
+
+        if (AttackPressed &&
+            orbStaffInHand &&
+            wizard != null &&
+            shooter != null &&
+            Camera.main != null &&
+            (status == null || !status.IsStunned))
+        {
+            shooter.FireAt(AimPoint());
+        }
+
+        // --- FALL DEATH CHECK ---
+        if (transform.position.y <= -8 &&
+            health != null &&
+            !health.IsDead)
+        {
+            health.DieFromFalling();
+        }
+    }
+
+    /// <summary>
+    /// Where this player is aiming, in world space: the mouse while attacking with it, else this
+    /// player's crosshair, else straight ahead of the wizard.
+    /// </summary>
+    public Vector2 AimPoint()
+    {
+        var cam = Camera.main;
+        var mouse = Mouse.current;
+        if (mouseAiming && cam != null && mouse != null)
+        {
+            Vector3 screen = mouse.position.ReadValue();
+            screen.z = -cam.transform.position.z;
+            return cam.ScreenToWorldPoint(screen);
+        }
+
+        if (crosshair != null)
+        {
+            return crosshair.GetAimWorldPosition();
+        }
+
+        float facing = wizard != null && !wizard.FacingRight ? -1f : 1f;
+        var from = wizard != null ? (Vector2)wizard.WeaponTip() : (Vector2)transform.position;
+        return from + new Vector2(facing * 10f, 0f);
     }
 
     void FixedUpdate()
     {
+        if (rb == null) return;
+
         var dt = Time.fixedDeltaTime;
         var v = rb.linearVelocity;
         var drift = status != null ? status.Drift : 0f;
@@ -129,9 +452,12 @@ public class PlayerMovement : MonoBehaviour
         if (jumpQueued)
         {
             jumpQueued = false;
-            v.y = jumpForce;
-            isGrounded = false; // Prevent mid-air jumping
-            Sfx.Play("jump", feet);
+            if (!dead)
+            {
+                v.y = jumpForce;
+                isGrounded = false; // Prevent mid-air jumping
+                Sfx.Play("jump", feet);
+            }
         }
 
         // Updrafts, gusts and wand recoil push up and down.
@@ -151,7 +477,7 @@ public class PlayerMovement : MonoBehaviour
         var col = GetComponent<Collider2D>();
         var bounds = col.bounds;
         feet = new Vector2(bounds.center.x, bounds.min.y);
-        if (rb.linearVelocity.y > 0.5f) return false;
+        if (!col.enabled || rb.linearVelocity.y > 0.5f) return false;
         var filter = new ContactFilter2D { useTriggers = false };
         var n = Physics2D.BoxCast(new Vector2(bounds.center.x, bounds.min.y + 0.1f), new Vector2(bounds.size.x * 0.8f, 0.05f),
                                   0f, Vector2.down, filter, groundHits, 0.15f);
@@ -163,13 +489,51 @@ public class PlayerMovement : MonoBehaviour
         return false;
     }
 
+    // Checks whether every active player has died.
+    private static void CheckAllPlayersDead()
+    {
+        if (isLoadingGameOver || activePlayers.Count == 0)
+            return;
+
+        bool foundAlivePlayer = false;
+
+        foreach (var player in activePlayers)
+        {
+            if (player == null)
+                continue;
+
+            PlayerHealth playerHealth =
+                player.GetComponent<PlayerHealth>();
+
+            // A player without a PlayerHealth component is treated as alive.
+            if (playerHealth == null || !playerHealth.IsDead)
+            {
+                foundAlivePlayer = true;
+                break;
+            }
+        }
+
+        // Only load the GameMenu when no active player is alive.
+        if (!foundAlivePlayer)
+        {
+            isLoadingGameOver = true;
+
+            if (ScoreManager.Instance != null)
+            {
+                ScoreManager.Instance.SaveHighScore();
+                ScoreManager.Instance.ReportCompletedRun();
+            }
+
+            SceneManager.LoadScene("GameMenu");
+        }
+    }
+
+    // Detects when the player lands on a surface.
     void OnCollisionEnter2D(Collision2D collision)
     {
-        //Checks the contact between the player and the platform
-        //Prevents jumping on side and bottom of platforms
         foreach (ContactPoint2D contact in collision.contacts)
         {
-            if (contact.normal.y > 0.5f) //Creates a normal vector based on the y direction of the contact (on top of a platform is positive)
+            if (contact.normal.y > 0.5f)
             {
                 isGrounded = true;
                 break;

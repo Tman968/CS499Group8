@@ -3,12 +3,18 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// The four elemental wands the wizard carries from the start, and their charge.
+/// The wizard's weapons: the starting orb staff, plus the four elemental staffs (fire, ice,
+/// lightning, wind) as he crafts them, each with its own charge.
 ///
-/// Each wand has its own charge. Pouring a stream drains it; let go and, after a short pause, it
-/// refills (the cooldown, then the reset). Drain a wand completely and it burns out: it backfires
-/// on the wizard and stays dead until it has refilled all the way, more slowly than usual. The
-/// other wands can still be used meanwhile, so swapping is part of fighting.
+/// Every wizard starts with only the orb staff in hand (WandShooter fires it). Crafting an
+/// elemental staff from its two materials and picking it up unlocks it here (Unlock) and puts it
+/// in his hand. Slot 0 is the orb staff and slots 1-4 the elemental staffs; PlayerMovement reads
+/// the keys that pick a slot or step through the ones he has.
+///
+/// Each elemental staff has its own charge. Pouring a stream drains it; let go and, after a short
+/// pause, it refills (the cooldown, then the reset). Drain a staff completely and it burns out: it
+/// backfires on the wizard and stays dead until it has refilled all the way, more slowly than
+/// usual. The other staffs can still be used meanwhile, so swapping is part of fighting.
 /// </summary>
 public class WandBelt : MonoBehaviour
 {
@@ -18,6 +24,9 @@ public class WandBelt : MonoBehaviour
     public static readonly Vector2 GripPixel = new(6f, 21.5f);
     public static readonly float[] TipPixels = { 18f, 20.5f, 18.5f, 17.5f };
 
+    /// <summary>Slots: 0 is the orb staff, 1-4 the elemental staffs.</summary>
+    public const int SlotCount = Elements.Count + 1;
+
     [Header("Wand art (Art/Sprites/Wands)")]
     public Texture2D fireWand;
     public Texture2D iceWand;
@@ -26,6 +35,13 @@ public class WandBelt : MonoBehaviour
 
     [Header("HUD")]
     public TMP_FontAsset hudFont;
+    public RectTransform wandsContainer;
+    public RectTransform itemsContainer;
+    public RectTransform secondaryItemsContainer;
+
+    [Header("Unlocks")]
+    [Tooltip("Testing: start with every elemental staff instead of crafting them.")]
+    public bool startWithAllWands;
 
     [Header("Charge")]
     [Tooltip("Seconds of continuous pouring that drain each wand: fire, ice, lightning, wind.")]
@@ -40,22 +56,43 @@ public class WandBelt : MonoBehaviour
     [Tooltip("Testing: wands never drain (the test bench toggles this).")]
     public bool unlimitedCharge;
 
+    /// <summary>The elemental staff last taken in hand (what WandCaster pours when StaffInHand is false).</summary>
     public Element Current { get; private set; } = Element.Fire;
+
+    /// <summary>True while the orb staff is in hand rather than an elemental staff.</summary>
+    public bool StaffInHand { get; private set; } = true;
+
+    /// <summary>The slot in hand: 0 for the orb staff, 1-4 for an elemental staff.</summary>
+    public int CurrentSlot => StaffInHand ? 0 : (int)Current + 1;
 
     /// <summary>Raised when a wand is drained completely.</summary>
     public event Action<Element> BurntOut;
-    /// <summary>Raised when the wizard swaps wands.</summary>
-    public event Action<Element> Switched;
+    /// <summary>Raised when the wizard changes weapon, with the new slot (0 is the orb staff).</summary>
+    public event Action<int> Switched;
+    /// <summary>Raised when a crafted elemental staff is added to the belt.</summary>
+    public event Action<Element> Unlocked;
 
     readonly float[] charge = { 1f, 1f, 1f, 1f };
     readonly bool[] burnt = new bool[Elements.Count];
+    readonly bool[] owned = new bool[Elements.Count];
     readonly float[] idle = new float[Elements.Count];
     readonly bool[] drainedThisFrame = new bool[Elements.Count];
     Sprite[] held;
     Sprite[] icons;
+    WizardAnimator wizard;
+    PlayerMovement movement;
+    float staffTipPixels = 20f;
+    Sprite staffSprite;
 
     void Awake()
     {
+        wizard = GetComponent<WizardAnimator>();
+        movement = GetComponent<PlayerMovement>();
+        if (wizard != null)
+        {
+            staffTipPixels = wizard.weaponTipPixels;
+            staffSprite = wizard.weapon;
+        }
         var textures = new[] { fireWand, iceWand, lightningWand, windWand };
         held = new Sprite[Elements.Count];
         icons = new Sprite[Elements.Count];
@@ -69,32 +106,102 @@ public class WandBelt : MonoBehaviour
             held[i].name = $"HeldWand{(Element)i}";
             icons[i] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), SpriteStrip.PixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
+        if (startWithAllWands)
+            for (var i = 0; i < Elements.Count; i++) owned[i] = true;
     }
 
     void Start()
     {
-        WandHud.Create(this);
-        Select(Element.Fire, true);
+        WandHud.Create(this, wandsContainer, itemsContainer, secondaryItemsContainer);
+        TakeStaff(true);
+    }
+
+    void Update()
+    {
+        if (movement == null) return;
+        if (movement.WeaponSlotPicked >= 0) SelectSlot(movement.WeaponSlotPicked);
+        if (movement.WeaponCycle != 0) Cycle(movement.WeaponCycle);
     }
 
     public Sprite HeldSprite(Element e) => held[(int)e];
     public Sprite Icon(Element e) => icons[(int)e];
     public float Charge(Element e) => charge[(int)e];
     public bool IsBurntOut(Element e) => burnt[(int)e];
+    public bool Owns(Element e) => owned[(int)e];
     public float DrainSeconds(Element e) => drainSeconds[Mathf.Clamp((int)e, 0, drainSeconds.Length - 1)];
 
-    /// <summary>Takes a wand in hand. Returns false if it already was.</summary>
-    public bool Select(Element e, bool force = false)
+    /// <summary>True if the slot can be taken in hand: the orb staff always, an elemental staff once crafted.</summary>
+    public bool HasSlot(int slot) => slot == 0 || (slot >= 1 && slot <= Elements.Count && owned[slot - 1]);
+
+    /// <summary>The player this belt belongs to: 1 or 2.</summary>
+    public int PlayerNumber => movement != null && movement.isPlayerTwo ? 2 : 1;
+
+    /// <summary>True if this player picks weapons with the number keys 1-5 (WASD + mouse).</summary>
+    public bool UsesNumberKeys => movement == null || movement.UsesMainKeyboard;
+
+    /// <summary>Adds a crafted elemental staff to the belt and takes it in hand.</summary>
+    public void Unlock(Element e)
     {
-        if (e == Current && !force) return false;
-        Current = e;
-        var wizard = GetComponent<WizardAnimator>();
-        if (wizard != null && held[(int)e] != null) wizard.SetWeapon(held[(int)e], TipPixels[(int)e]);
-        Switched?.Invoke(e);
+        var i = (int)e;
+        var isNew = !owned[i];
+        owned[i] = true;
+        charge[i] = 1f;
+        burnt[i] = false;
+        Sfx.PlayFlat("weapon_get");
+        if (isNew) Unlocked?.Invoke(e);
+        Select(e, true);
+    }
+
+    /// <summary>Takes the orb staff in hand. Returns false if it already was.</summary>
+    public bool TakeStaff(bool force = false)
+    {
+        if (StaffInHand && !force) return false;
+        var changed = !StaffInHand;
+        StaffInHand = true;
+        if (wizard != null)
+        {
+            var sprite = SpriteSwitcher.Instance != null ? SpriteSwitcher.Instance.CurrentHeldWeapon : null;
+            wizard.SetWeapon(sprite != null ? sprite : staffSprite, staffTipPixels);
+        }
+        if (changed && !force) Sfx.PlayFlat("wand_swap_orb");
+        Switched?.Invoke(0);
         return true;
     }
 
-    public void Cycle(int step) => Select((Element)(((int)Current + step + Elements.Count) % Elements.Count));
+    /// <summary>Takes an elemental staff in hand, if the wizard has crafted it. Returns false if not, or if it already was.</summary>
+    public bool Select(Element e, bool force = false)
+    {
+        if (!owned[(int)e]) return false;
+        if (e == Current && !StaffInHand && !force) return false;
+        Current = e;
+        StaffInHand = false;
+        if (wizard != null && held[(int)e] != null) wizard.SetWeapon(held[(int)e], TipPixels[(int)e]);
+        Sfx.PlayFlat($"wand_swap_{Sfx.ElementKey[(int)e]}");
+        Switched?.Invoke((int)e + 1);
+        return true;
+    }
+
+    /// <summary>Takes the weapon in a slot (0 the orb staff, 1-4 the elemental staffs) if the wizard has it.</summary>
+    public bool SelectSlot(int slot)
+    {
+        if (!HasSlot(slot)) return false;
+        return slot == 0 ? TakeStaff() : Select((Element)(slot - 1));
+    }
+
+    /// <summary>Steps to the next (or previous) weapon the wizard has, wrapping round.</summary>
+    public void Cycle(int step)
+    {
+        var slot = CurrentSlot;
+        for (var i = 0; i < SlotCount; i++)
+        {
+            slot = (slot + step + SlotCount) % SlotCount;
+            if (HasSlot(slot))
+            {
+                SelectSlot(slot);
+                return;
+            }
+        }
+    }
 
     /// <summary>
     /// Drains a wand for one frame of pouring. Returns false if it has nothing left to pour,

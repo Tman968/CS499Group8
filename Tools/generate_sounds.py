@@ -1116,6 +1116,113 @@ def lift_stop(r, i):
     return mix(boom(dur, r, 95, 35, 0.1) * 1.2, snaps(0.3, 160, r, envelope=np.exp(-time(0.3) / 0.05)) * 0.3)
 
 
+# ============================================================================ the orb staff
+# The starting weapon: each cast draws a breath of magic in and lets it go as a low, round tone;
+# the orb bursts with a soft thud and a short glassy ring, or fades away if it hits nothing.
+
+@sound("orb_cast", variants=3, level=-18)
+def orb_cast(r, i):
+    dur = 0.9
+    base = [196.0, 207.7, 185.0][i % 3]
+    out = silence(dur)
+    place(out, swell(0.1, r, 300, 1400) * 0.5, 0)
+    hum = sine(glide_exp(0.5, base * 1.5, base), 0.5) * env_exp(0.5, 0.12, attack=0.004) * 0.6
+    place(out, hum, 0.08)
+    place(out, bell(base, 0.7, r, ratio=1.5, index=1.2, tau=0.25) * 0.5, 0.08)
+    place(out, whoosh(0.35, 1400, 450, r, width=0.6, peak_at=0.2) * 0.6, 0.08)
+    place(out, thump(0.15, 140, 70, 0.04) * 0.4, 0.08)
+    return reverb(out, 0.9, 0.3, r)
+
+
+@sound("orb_burst", variants=3, level=-19)
+def orb_burst(r, i):
+    dur = 0.8
+    out = silence(dur)
+    place(out, thump(0.25, 220, 70, 0.06), 0)
+    burst = tv_lowpass(pink(0.3, r), glide_exp(0.3, 2400, 300)) * env_exp(0.3, 0.06, attack=0.002)
+    place(out, burst * 0.8, 0)
+    place(out, bell([233.1, 261.6, 220.0][i % 3], 0.6, r, ratio=2.1, index=1.0, tau=0.18) * 0.35, 0.005)
+    place(out, crackle(0.25, 90, r, 900, 2600, envelope=np.exp(-time(0.25) / 0.06)) * 0.25, 0.01)
+    return reverb(out, 0.8, 0.3, r)
+
+
+@sound("orb_fizzle", variants=2, level=-25)
+def orb_fizzle(r, i):
+    dur = 0.5
+    air = whoosh(dur, 900, 300, r, width=0.5, peak_at=0.15)
+    hum = sine(glide_exp(dur, 260, 140), dur) * env_exp(dur, 0.12, attack=0.01) * 0.25
+    return air * 0.6 + hum
+
+
+@sound("wand_swap_orb", level=-20)
+def wand_swap_orb(r, i):
+    dur = 0.8
+    out = silence(dur)
+    place(out, bone_clack(r, 0.6, hollow=0.6) * 0.6, 0)
+    place(out, swell(0.15, r, 200, 900) * 0.4, 0)
+    place(out, bell(196.0, 0.7, r, tau=0.3) * 0.5, 0.1)
+    return reverb(out, 0.9, 0.3, r)
+
+
+# ============================================================================ crafting materials
+
+@sound("pickup_material", variants=3, level=-21)
+def pickup_material(r, i):
+    base = [246.9, 220.0, 261.6][i % 3]
+    out = silence(1.1)
+    place(out, swell(0.18, r, 300, 1200) * 0.45, 0)
+    place(out, bell(base, 0.8, r, tau=0.3), 0.17)
+    place(out, bell(base * 1.5, 0.6, r, tau=0.2) * 0.35, 0.21)
+    place(out, thump(0.15, 120, 60, 0.04) * 0.25, 0.17)
+    return reverb(out, 1.1, 0.3, r)
+
+
+@sound("loot_burst", variants=2, level=-19)
+def loot_burst(r, i):
+    # A fallen skeleton's heap spills its materials: a puff, a scatter of small knocks, a low bell.
+    out = silence(1.2)
+    place(out, whoosh(0.25, 300, 1100, r, width=0.7, peak_at=0.3) * 0.6, 0)
+    place(out, rattle(0.45, 9, r, pitch=1.2, spread_curve=1.4) * 0.5, 0.15)
+    place(out, bell(146.8, 0.9, r, tau=0.35) * 0.35, 0.05)
+    return reverb(out, 1.2, 0.3, r)
+
+
+# ============================================================================ lava pools
+
+def blub(r, freq, dur=0.12):
+    """A thick bubble bursting: a muffled resonant pop that rises in pitch as it opens."""
+    tone = sine(glide_exp(dur, freq, freq * 1.8), dur) * env_points(dur, [(0, 0), (dur * 0.15, 1), (dur, 0)], curve=1.5)
+    return lp(mix(tone, click(r, 600, 0.01) * 0.3), 1200)
+
+
+@sound("lava_loop", level=-21, loop=0.4)
+def lava_loop(r, i):
+    dur = 6.0
+    rumble = norm_rms(lp(brown(dur, r), 140), 0.12) * (0.7 + 0.3 * smooth_random(dur, 0.4, r))
+    roar = norm_rms(bp(pink(dur, r), 450, 0.8) * (0.5 + 0.5 * smooth_random(dur, 0.8, r)), 0.04)
+    out = rumble + roar
+    for _ in range(int(dur * 5)):
+        place(out, blub(r, r.uniform(80, 180), r.uniform(0.08, 0.18)), r.uniform(0, dur - 0.2), r.uniform(0.15, 0.5))
+    return out + snaps(dur, 6, r, 500, 2000) * 0.1
+
+
+@sound("lava_bubble", variants=4, level=-22)
+def lava_bubble(r, i):
+    out = silence(0.6)
+    place(out, blub(r, r.uniform(70, 120), r.uniform(0.14, 0.22)), 0)
+    place(out, sizzle(0.3, r, tau=0.08, center=1800) * 0.25, 0.1)
+    return reverb(out, 0.6, 0.2, r)
+
+
+@sound("lava_sizzle", variants=3, level=-17)
+def lava_sizzle(r, i):
+    dur = 0.7
+    out = silence(dur)
+    place(out, sizzle(0.6, r, tau=0.18, center=2200), 0)
+    place(out, whoomp(0.4, r, top=900, attack=0.01, tau=0.12, low=70) * 0.6, 0)
+    return out
+
+
 # ============================================================================ output
 
 def main(filters):

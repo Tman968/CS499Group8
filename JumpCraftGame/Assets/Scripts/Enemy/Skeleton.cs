@@ -4,7 +4,8 @@ using UnityEngine;
 /// A skeleton that marches toward the player without stepping off its platform, and hurls bones
 /// that lead the player's movement. The wands wound it: fire sets it alight, ice chills and then
 /// freezes it solid, lightning stuns it, and wind can blow it clean off a ledge. It can't aim
-/// through steam or a blizzard. When its health runs out it collapses and drops its items.
+/// through steam or a blizzard. When its health runs out it collapses and drops its items: the
+/// elemental crafting materials (ElementalItems) that make the fire, ice, wind and electric staffs.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class Skeleton : MonoBehaviour
@@ -13,19 +14,22 @@ public class Skeleton : MonoBehaviour
     // THROW_RELEASE_HAND in Tools/generate_combat_sprites.py.
     static readonly Vector2 ThrowReleasePixel = new(32.4f, 21.9f);
 
-    [Header("Item Drop 1 Settings")]
-    public GameObject itemDropPrefab1;
-    [Range(0f, 100f)]
-    public float dropChance1 = 75f;
-    public int minAmount1 = 1;
-    public int maxAmount1 = 1;
+    /// <summary>One kind of item a skeleton can drop, rolled on its own when it dies.</summary>
+    [System.Serializable]
+    public class ItemDrop
+    {
+        public GameObject prefab;
+        [Range(0f, 100f)]
+        public float chance = 100f;
+        public int minAmount = 1;
+        public int maxAmount = 1;
+    }
 
-    [Header("Item Drop 2 Settings")]
-    public GameObject itemDropPrefab2;
-    [Range(0f, 100f)]
-    public float dropChance2 = 20f;
-    public int minAmount2 = 1;
-    public int maxAmount2 = 1;
+    [Header("Item Drops")]
+    [Tooltip("Each entry is rolled separately when the skeleton dies. For now every skeleton drops all eight " +
+             "elemental crafting materials (Ember Core, Ashen Branch, Glacial Shard, Frozen Heart, Gale Feather, " +
+             "Stormwood, Stormglass, Lightning Rod).")]
+    public ItemDrop[] drops = new ItemDrop[0];
 
     [Header("Spawn Settings")]
     [Tooltip("Offset from the skeleton's center where items will spawn.")]
@@ -103,12 +107,59 @@ public class Skeleton : MonoBehaviour
 
     void Start()
     {
-        var playerObject = GameObject.FindWithTag("Player");
-        if (playerObject != null)
+        UpdateTarget();
+    }
+
+    void UpdateTarget()
+    {
+        GameObject p1 = GameObject.FindWithTag("Player1");
+        GameObject p2 = GameObject.FindWithTag("Player2");
+        GameObject fallback = GameObject.FindWithTag("Player");
+
+        // Ignore players who have died.
+        if (p1 != null && p1.GetComponent<PlayerHealth>() != null &&
+            p1.GetComponent<PlayerHealth>().IsDead)
         {
-            player = playerObject.transform;
-            playerBody = playerObject.GetComponent<Rigidbody2D>();
-            playerCollider = playerObject.GetComponent<Collider2D>();
+            p1 = null;
+        }
+
+        if (p2 != null && p2.GetComponent<PlayerHealth>() != null &&
+            p2.GetComponent<PlayerHealth>().IsDead)
+        {
+            p2 = null;
+        }
+
+        if (fallback != null && fallback.GetComponent<PlayerHealth>() != null &&
+            fallback.GetComponent<PlayerHealth>().IsDead)
+        {
+            fallback = null;
+        }
+
+        GameObject targetPlayer = null;
+
+        if (p1 != null && p2 != null)
+        {
+            float dist1 = Vector3.Distance(transform.position, p1.transform.position);
+            float dist2 = Vector3.Distance(transform.position, p2.transform.position);
+
+            targetPlayer = dist1 < dist2 ? p1 : p2;
+        }
+        else
+        {
+            targetPlayer = p1 != null ? p1 : (p2 != null ? p2 : fallback);
+        }
+
+        if (targetPlayer != null)
+        {
+            player = targetPlayer.transform;
+            playerBody = targetPlayer.GetComponent<Rigidbody2D>();
+            playerCollider = targetPlayer.GetComponent<Collider2D>();
+        }
+        else
+        {
+            player = null;
+            playerBody = null;
+            playerCollider = null;
         }
     }
 
@@ -159,7 +210,9 @@ public class Skeleton : MonoBehaviour
 
     void Update()
     {
-        if (IsDead || player == null) return;
+        if (IsDead) return;
+        UpdateTarget();
+        if (player == null) return;
         flinchTimer -= Time.deltaTime;
 
         // Spotting the wizard: a chatter of the jaw. While he's close, the war drums play.
@@ -337,34 +390,70 @@ public class Skeleton : MonoBehaviour
     {
         Vector3 baseSpawnPos = transform.position + spawnOffset;
 
-        // Roll and drop Item 1 (supports multiple amounts)
-        if (itemDropPrefab1 != null && Random.value <= (dropChance1 / 100f))
+        // Roll each kind of drop, then burst them out of the heap of bones in a fan, so a handful
+        // of materials lands spread across the platform instead of in one pile.
+        var toDrop = new System.Collections.Generic.List<GameObject>();
+        if (drops != null)
         {
-            int count1 = Random.Range(minAmount1, maxAmount1 + 1);
-            for (int i = 0; i < count1; i++)
+            foreach (var drop in drops)
             {
-                Vector3 scatterPos = baseSpawnPos + new Vector3(Random.Range(-dropSpread, dropSpread), Random.Range(-dropSpread, dropSpread), 0f);
-                GameObject dropped = Instantiate(itemDropPrefab1, scatterPos, Quaternion.identity);
-
-                // Ensure enemy drops are not flagged as player-dropped
-                WorldItem wi = dropped.GetComponent<WorldItem>();
-                if (wi != null) wi.droppedByPlayer = false;
+                if (drop == null || drop.prefab == null || Random.value > drop.chance / 100f) continue;
+                int count = Random.Range(drop.minAmount, Mathf.Max(drop.minAmount, drop.maxAmount) + 1);
+                for (int i = 0; i < count; i++) toDrop.Add(drop.prefab);
             }
         }
+        if (toDrop.Count == 0) return;
 
-        // Roll and drop Item 2 (supports multiple amounts)
-        if (itemDropPrefab2 != null && Random.value <= (dropChance2 / 100f))
+        // Aim the fan to land on the platform the skeleton fell on, never over its edge.
+        float minX = baseSpawnPos.x - 2.2f;
+        float maxX = baseSpawnPos.x + 2.2f;
+        float groundY = transform.position.y;
+        if (FindPlatformBelow(out Bounds platform, out float top))
         {
-            int count2 = Random.Range(minAmount2, maxAmount2 + 1);
-            for (int i = 0; i < count2; i++)
-            {
-                Vector3 scatterPos = baseSpawnPos + new Vector3(Random.Range(-dropSpread, dropSpread), Random.Range(-dropSpread, dropSpread), 0f);
-                GameObject dropped = Instantiate(itemDropPrefab2, scatterPos, Quaternion.identity);
-
-                // Ensure enemy drops are not flagged as player-dropped
-                WorldItem wi = dropped.GetComponent<WorldItem>();
-                if (wi != null) wi.droppedByPlayer = false;
-            }
+            minX = Mathf.Max(minX, platform.min.x + 0.4f);
+            maxX = Mathf.Min(maxX, platform.max.x - 0.4f);
+            if (minX > maxX) minX = maxX = Mathf.Clamp(baseSpawnPos.x, platform.min.x + 0.2f, platform.max.x - 0.2f);
+            groundY = top;
         }
+
+        Sfx.Play("loot_burst", baseSpawnPos);
+        for (int i = 0; i < toDrop.Count; i++)
+        {
+            float t = toDrop.Count == 1 ? 0.5f : i / (float)(toDrop.Count - 1);
+            Vector3 scatterPos = baseSpawnPos + new Vector3(Random.Range(-dropSpread, dropSpread), Random.Range(0f, dropSpread), 0f);
+            GameObject dropped = Instantiate(toDrop[i], scatterPos, Quaternion.identity);
+
+            // Ensure enemy drops are not flagged as player-dropped
+            WorldItem wi = dropped.GetComponent<WorldItem>();
+            if (wi != null) wi.droppedByPlayer = false;
+
+            Rigidbody2D body = dropped.GetComponent<Rigidbody2D>();
+            if (body == null || body.bodyType != RigidbodyType2D.Dynamic) continue;
+
+            // Toss it up and across so it comes down at its spot in the fan.
+            float g = Mathf.Max(0.1f, -Physics2D.gravity.y * body.gravityScale);
+            float up = Random.Range(3.5f, 4.5f);
+            float drop = Mathf.Max(0f, scatterPos.y - groundY);
+            float airTime = (up + Mathf.Sqrt(up * up + 2f * g * drop)) / g;
+            float landX = Mathf.Lerp(minX, maxX, t);
+            body.linearVelocity = new Vector2((landX - scatterPos.x) / airTime, up);
+        }
+    }
+
+    // The solid platform under the skeleton (platforms have no Rigidbody2D), and the height of its top.
+    bool FindPlatformBelow(out Bounds bounds, out float top)
+    {
+        bounds = default;
+        top = 0f;
+        var best = float.MaxValue;
+        foreach (var hit in Physics2D.RaycastAll((Vector2)transform.position + Vector2.up * 0.5f, Vector2.down, 6f))
+        {
+            if (hit.collider.isTrigger || hit.collider.attachedRigidbody != null || hit.normal.y < 0.5f) continue;
+            if (hit.distance >= best) continue;
+            best = hit.distance;
+            bounds = hit.collider.bounds;
+            top = hit.point.y;
+        }
+        return best < float.MaxValue;
     }
 }

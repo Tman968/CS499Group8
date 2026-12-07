@@ -286,6 +286,14 @@ public class ElementStatus : MonoBehaviour
             case SurfaceCoat.Embers:
                 Ignite(1.2f, IsPlayer ? 0.2f : 0.8f);
                 break;
+            case SurfaceCoat.Lava:
+                // Stepping in lava scorches (about a tenth of the wizard's health), sets you alight
+                // and pops you up out of it, so a misstep hurts but isn't a death trap.
+                Sfx.Play("lava_sizzle", Feet, IsPlayer ? 0.9f : 0.6f);
+                Damage(IsPlayer ? 0.8f : 1f, Element.Fire, Vector2.up, !IsPlayer);
+                Ignite(1.6f, IsPlayer ? 0.3f : 1f);
+                if (IsPlayer && rb != null && rb.linearVelocity.y <= 0.5f) AddPush(Vector2.up * 7f);
+                break;
             case SurfaceCoat.Water:
                 Soak(2.5f);
                 break;

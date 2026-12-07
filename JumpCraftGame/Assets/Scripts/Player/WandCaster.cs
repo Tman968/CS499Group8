@@ -1,10 +1,9 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 /// <summary>
-/// Pours the selected wand's element while the attack is held: left mouse aims at the cursor,
-/// Space pours straight ahead. 1-4, Q/E or the mouse wheel swap wands at any time.
+/// Pours the elemental staff in hand while the attack is held, aimed where the player aims (the
+/// mouse, their crosshair, or straight ahead; see PlayerMovement). Nothing pours while the orb
+/// staff is in hand: PlayerMovement fires that one. Swapping weapons is WandBelt's job.
 ///
 /// The force of the stream pushes back on the wizard. For most wands that is just a judder; the
 /// wind wand's recoil shoves him along (pour it behind you to dash) and, poured at the ground,
@@ -41,7 +40,6 @@ public class WandCaster : MonoBehaviour
     PlayerMovement movement;
     Rigidbody2D rb;
     WandStream[] streams;
-    bool mouseHeld;
     float handFrozen;
     float windLiftLeft;
     bool wasPouring;
@@ -52,7 +50,6 @@ public class WandCaster : MonoBehaviour
     static readonly string[] StartSound = Names("wand_{0}_start");
     static readonly string[] LoopSound = Names("wand_{0}_loop");
     static readonly string[] EndSound = Names("wand_{0}_end");
-    static readonly string[] SwapSound = Names("wand_swap_{0}");
     static readonly string[] BackfireSound = Names("backfire_{0}");
 
     static string[] Names(string format)
@@ -91,9 +88,6 @@ public class WandCaster : MonoBehaviour
     {
         var dt = Time.deltaTime;
         handFrozen -= dt;
-        var held = belt.Current;
-        ReadSwap();
-        if (belt.Current != held) Sfx.PlayFlat(SwapSound[(int)belt.Current]);
 
         // Back on the ground, the wind wand's lift is ready again.
         if (movement == null || (movement.OnGround && rb.linearVelocity.y < 0.5f)) windLiftLeft = windLiftBudget;
@@ -130,7 +124,7 @@ public class WandCaster : MonoBehaviour
             if (!IsPouring || i != (int)element) streams[i].Rest(dt);
 
         // The wand in hand always shows a little of its nature; a burnt-out one gutters.
-        if (!IsPouring)
+        if (!IsPouring && !belt.StaffInHand)
         {
             var tipNow = (Vector2)wizard.WeaponTip();
             if (belt.IsBurntOut(element)) ElementFx.Sputter(element, tipNow);
@@ -169,56 +163,13 @@ public class WandCaster : MonoBehaviour
         wasPouring = IsPouring;
     }
 
+    // This player's attack is held with an elemental staff in hand (input is read by PlayerMovement).
     bool WantsToPour(out Vector2 target)
     {
         target = default;
-        var cam = Camera.main;
-        var mouse = Mouse.current;
-        var keyboard = Keyboard.current;
-
-        // A click that starts on the HUD isn't an attack.
-        if (mouse != null)
-        {
-            if (mouse.leftButton.wasPressedThisFrame)
-                mouseHeld = EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject();
-            if (!mouse.leftButton.isPressed) mouseHeld = false;
-        }
-
-        if (mouseHeld && cam != null)
-        {
-            Vector3 screen = mouse.position.ReadValue();
-            screen.z = -cam.transform.position.z;
-            target = cam.ScreenToWorldPoint(screen);
-            return true;
-        }
-        if (keyboard != null && keyboard.spaceKey.isPressed)
-        {
-            var facing = wizard.FacingRight ? 1f : -1f;
-            target = (Vector2)wizard.WeaponTip() + new Vector2(facing * 10f, 0f);
-            return true;
-        }
-        return false;
-    }
-
-    void ReadSwap()
-    {
-        var keyboard = Keyboard.current;
-        if (keyboard != null)
-        {
-            if (keyboard.digit1Key.wasPressedThisFrame) belt.Select(Element.Fire);
-            if (keyboard.digit2Key.wasPressedThisFrame) belt.Select(Element.Ice);
-            if (keyboard.digit3Key.wasPressedThisFrame) belt.Select(Element.Lightning);
-            if (keyboard.digit4Key.wasPressedThisFrame) belt.Select(Element.Wind);
-            if (keyboard.qKey.wasPressedThisFrame) belt.Cycle(-1);
-            if (keyboard.eKey.wasPressedThisFrame) belt.Cycle(1);
-        }
-        var mouse = Mouse.current;
-        if (mouse != null)
-        {
-            var scroll = mouse.scroll.ReadValue().y;
-            if (scroll > 0.5f) belt.Cycle(-1);
-            else if (scroll < -0.5f) belt.Cycle(1);
-        }
+        if (belt.StaffInHand || movement == null || !movement.AttackHeld) return false;
+        target = movement.AimPoint();
+        return true;
     }
 
     /// <summary>

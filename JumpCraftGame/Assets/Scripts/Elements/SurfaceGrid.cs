@@ -13,6 +13,10 @@ public enum SurfaceCoat : byte
     Water,
     /// <summary>Frozen water. Slippery and conductive; thaws back to water.</summary>
     IceSheet,
+    /// <summary>A pool of lava (level dressing). Scorches and ignites whatever steps in; ice or water crusts it over.</summary>
+    Lava,
+    /// <summary>Lava crusted over by ice or water: dark rock, safe to stand on until it melts back.</summary>
+    CooledLava,
 }
 
 /// <summary>What a character is standing on, from SurfaceGrid.Probe.</summary>
@@ -46,6 +50,7 @@ public class SurfaceGrid : MonoBehaviour
     const float FrostLife = 16f;
     const float EmberLife = 5f;
     const float ChargeLife = 2.6f;
+    const float CrustLife = 7f;
 
     class Coat
     {
@@ -55,6 +60,7 @@ public class SurfaceGrid : MonoBehaviour
         public float timer;
         public float charge;
         public bool permanentWater;
+        public bool permanentLava;
         public float seed;
     }
 
@@ -229,6 +235,11 @@ public class SurfaceGrid : MonoBehaviour
                 coat.timer = Mathf.Max(coat.timer, EmberLife * Random.Range(0.8f, 1.2f));
                 coat.amount = Mathf.Min(1.5f, coat.amount + 0.1f);
                 break;
+            case SurfaceCoat.CooledLava:
+                // Fire melts the crust back to lava.
+                coat.timer -= power * 3f;
+                if (coat.timer <= 0f) MeltCrust(coat);
+                break;
         }
     }
 
@@ -267,6 +278,10 @@ public class SurfaceGrid : MonoBehaviour
                     break;
                 case SurfaceCoat.Water:
                     self.Convert(coat, SurfaceCoat.IceSheet, 1f, coat.permanentWater ? 20f : FrostLife);
+                    break;
+                case SurfaceCoat.Lava:
+                case SurfaceCoat.CooledLava:
+                    self.CrustLava(coat);
                     break;
                 case SurfaceCoat.Frost:
                 case SurfaceCoat.IceSheet:
@@ -313,6 +328,7 @@ public class SurfaceGrid : MonoBehaviour
         }
         if (coat.type == SurfaceCoat.Water) self.Convert(coat, SurfaceCoat.IceSheet, 1f, coat.permanentWater ? 20f : FrostLife);
         else if (coat.type == SurfaceCoat.Embers) self.Remove(coat);
+        else if (coat.type == SurfaceCoat.Lava || coat.type == SurfaceCoat.CooledLava) self.CrustLava(coat);
         else
         {
             coat.amount = Mathf.Min(1.4f, coat.amount + amount);
@@ -437,6 +453,7 @@ public class SurfaceGrid : MonoBehaviour
             self.Remove(coat);
             ElementFx.SteamPuff(Top(coat), 2, 0.7f);
         }
+        else if (coat.type == SurfaceCoat.Lava || coat.type == SurfaceCoat.CooledLava) self.CrustLava(coat);
         else if (coat.type == SurfaceCoat.Water) coat.amount = Mathf.Min(1.5f, coat.amount + amount);
     }
 
@@ -451,6 +468,47 @@ public class SurfaceGrid : MonoBehaviour
             var coat = self.Place(cx, row, SurfaceCoat.Water, 1f, 0f);
             if (coat != null) coat.permanentWater = true;
         }
+    }
+
+    /// <summary>A permanent pool of lava across a stretch of platform top, for level dressing.</summary>
+    public static void AddLava(float x0, float x1, float surfaceY)
+    {
+        var self = Instance;
+        if (self == null) return;
+        var row = Mathf.RoundToInt(surfaceY * 16f);
+        for (var cx = Mathf.CeilToInt(x0 / Cell); (cx + 1) * Cell <= x1; cx++)
+        {
+            var coat = self.Place(cx, row, SurfaceCoat.Lava, 1f, 0f);
+            if (coat != null) coat.permanentLava = true;
+        }
+    }
+
+    /// <summary>Removes every coat and ice block, as when a new level starts.</summary>
+    public static void ClearAll()
+    {
+        if (instance == null) return;
+        instance.coats.Clear();
+        instance.pendingIce.Clear();
+        var all = new List<Block>(instance.blocks.Values);
+        foreach (var block in all) instance.MeltBlock(block, false);
+    }
+
+    // Ice or water on lava: a hiss of steam and a crust of dark rock that holds for a while.
+    void CrustLava(Coat coat)
+    {
+        if (coat.type == SurfaceCoat.Lava)
+        {
+            ElementFx.SteamPuff(Top(coat), 2, 0.8f);
+            if (Random.value < 0.35f) Sfx.Play("lava_sizzle", Top(coat), 0.7f);
+        }
+        Convert(coat, SurfaceCoat.CooledLava, 1f, CrustLife * Random.Range(0.85f, 1.15f));
+    }
+
+    void MeltCrust(Coat coat)
+    {
+        Convert(coat, SurfaceCoat.Lava, 1f, 0f);
+        coat.permanentLava = true;
+        if (Random.value < 0.3f) Sfx.Play("lava_bubble", Top(coat), 0.6f);
     }
 
     /// <summary>
@@ -575,6 +633,7 @@ public class SurfaceGrid : MonoBehaviour
                 if (coat.timer <= 0f)
                 {
                     if (coat.type == SurfaceCoat.IceSheet && coat.permanentWater) Convert(coat, SurfaceCoat.Water, 1f, 0f);
+                    else if (coat.type == SurfaceCoat.CooledLava && coat.permanentLava) MeltCrust(coat);
                     else if (coat.type == SurfaceCoat.Frost && coat.amount > 0.8f) Convert(coat, SurfaceCoat.Water, 0.5f, 8f);
                     else
                     {
@@ -588,6 +647,7 @@ public class SurfaceGrid : MonoBehaviour
         foreach (var key in scratch) coats.Remove(key);
 
         EmberUpdrafts(dt);
+        LavaSounds(dt);
 
         Block expired = null;
         foreach (var block in blocks.Values)
@@ -646,6 +706,40 @@ public class SurfaceGrid : MonoBehaviour
                     Place(next, coat.row, SurfaceCoat.Embers, 0.8f, EmberLife * 0.7f);
                 coat.timer = Mathf.Max(coat.timer, 1.5f);
             }
+        }
+    }
+
+    // The lava pool nearest the middle of the screen bubbles and gurgles, louder the closer it is;
+    // now and then a bubble pops somewhere on a pool in view.
+    float bubbleTimer;
+
+    void LavaSounds(float dt)
+    {
+        var cam = Camera.main;
+        if (cam == null) return;
+        var center = (Vector2)cam.transform.position;
+        var halfWidth = cam.orthographicSize * cam.aspect;
+        Coat nearest = null;
+        var best = float.MaxValue;
+        foreach (var coat in coats.Values)
+        {
+            if (coat.type != SurfaceCoat.Lava) continue;
+            var d = Mathf.Abs(Top(coat).x - center.x);
+            if (d < best)
+            {
+                best = d;
+                nearest = coat;
+            }
+        }
+        if (nearest == null || best > halfWidth * 1.3f) return;
+
+        var at = Top(nearest);
+        Sfx.Loop(this, "lava_loop", at, Mathf.Clamp01(1.2f - best / (halfWidth * 1.3f)));
+        bubbleTimer -= dt;
+        if (bubbleTimer <= 0f)
+        {
+            bubbleTimer = Random.Range(0.6f, 1.8f);
+            Sfx.Play("lava_bubble", at, Random.Range(0.4f, 0.8f));
         }
     }
 
@@ -714,6 +808,54 @@ public class SurfaceGrid : MonoBehaviour
                     }
                 }
                 if (Random.value < 0.22f * life) ElementFx.EmberLick(new Vector2(x0 + Random.Range(0f, Cell), y + Px), life);
+                break;
+            }
+            case SurfaceCoat.Lava:
+            {
+                // A sunken pool, three pixels deep: a dark crust at the rim, molten orange churning
+                // under a skin that brightens to yellow where it flows.
+                const int depth = 3;
+                for (var c = 0; c < CellPx; c++)
+                {
+                    var x = x0 + c * Px;
+                    var flow = Mathf.PerlinNoise(time * 1.4f + (coat.cx * CellPx + c) * 0.35f, coat.seed);
+                    ArcaneParticles.DrawRect(FxLayer.Back, new Vector2(x, y - Px), new Vector2(x + Px, y), Elements.FireDeep);
+                    ArcaneParticles.DrawRect(FxLayer.Back, new Vector2(x, y), new Vector2(x + Px, y + (depth - 1) * Px), Elements.FireRed);
+                    var skin = flow > 0.62f ? Elements.FireYellow : flow > 0.38f ? Elements.FireOrange : Elements.FireRed;
+                    ArcaneParticles.DrawRect(FxLayer.Back, new Vector2(x, y + (depth - 1) * Px), new Vector2(x + Px, y + depth * Px), skin);
+                    if (flow > 0.7f)
+                        ArcaneParticles.DrawPixel(FxLayer.Glow, new Vector2(x + Px * 0.5f, y + Px * (depth - 0.5f)), 1, Elements.FireYellow.WithAlpha(0.8f));
+                }
+                // Bubbles swell and burst, spitting sparks.
+                if (Random.value < 0.05f)
+                {
+                    var bx = x0 + Random.Range(0, CellPx) * Px + Px * 0.5f;
+                    ArcaneParticles.DrawPixel(FxLayer.Glow, new Vector2(bx, y + (depth + 0.5f) * Px), 1, Elements.FireWhite);
+                    if (Random.value < 0.4f)
+                    {
+                        ArcaneParticles.Emit(FxLayer.Glow, new Spark
+                        {
+                            pos = new Vector2(bx, y + depth * Px), vel = new Vector2(Random.Range(-0.6f, 0.6f), Random.Range(1.5f, 3f)),
+                            life = Random.Range(0.3f, 0.6f), size = 1, sizeEnd = 1, gravity = 6f,
+                            colorStart = Elements.FireWhite, colorMid = Elements.FireOrange, colorEnd = Elements.FireRed.WithAlpha(0f),
+                        });
+                    }
+                }
+                if (Random.value < 0.02f) ElementFx.EmberLick(new Vector2(x0 + Random.Range(0f, Cell), y + depth * Px), 0.6f);
+                break;
+            }
+            case SurfaceCoat.CooledLava:
+            {
+                // Dark rock, still glowing in its cracks, the glow creeping back as it reheats.
+                var reheat = 1f - Mathf.Clamp01(coat.timer / CrustLife);
+                for (var c = 0; c < CellPx; c++)
+                {
+                    var x = x0 + c * Px;
+                    ArcaneParticles.DrawRect(FxLayer.Back, new Vector2(x, y - Px), new Vector2(x + Px, y + 3 * Px), Elements.Soot);
+                    if (Hash(coat.cx * 11 + c) > 0.7f - reheat * 0.5f)
+                        ArcaneParticles.DrawPixel(FxLayer.Glow, new Vector2(x + Px * 0.5f, y + Px * 1.5f), 1,
+                                                  (reheat > 0.6f ? Elements.FireOrange : Elements.FireRed).WithAlpha(0.4f + 0.5f * reheat));
+                }
                 break;
             }
         }

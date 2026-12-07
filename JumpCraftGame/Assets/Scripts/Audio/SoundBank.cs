@@ -142,6 +142,14 @@ public static class SoundBank
         D("wand_empty", Bus.Player, 0.6f, 1, 0.2f, 60).flat = true;
         D("wand_ready", Bus.Player, 0.45f, 2, 0.1f, 60).flat = true;
 
+        // ---------------------------------------------------------------- the orb staff (the starting weapon)
+        D("wand_swap_orb", Bus.Player, 0.55f, 1, 0.05f, 70).flat = true;
+        var orbCast = D("orb_cast", Bus.Player, 0.75f, 3, 0.06f, 85);
+        orbCast.foreground = true;
+        orbCast.pitchJitter = 0.05f;
+        D("orb_burst", Bus.World, 0.6f, 4, 0.04f, 60).pitchJitter = 0.06f;
+        D("orb_fizzle", Bus.World, 0.35f, 2, 0.1f, 20);
+
         // ---------------------------------------------------------------- the elements meeting things
         D("fire_hit", Bus.World, 0.35f, 3, 0.09f, 20);
         D("ice_hit", Bus.World, 0.4f, 4, 0.045f, 25).pitchJitter = 0.1f;
@@ -192,10 +200,14 @@ public static class SoundBank
         D("lift_charge", Bus.World, 0.55f, 2, 0.3f, 50);
         Loop("lift_loop", Bus.World, 0.5f, 0.15f, 0.25f);
         D("lift_stop", Bus.World, 0.6f, 2, 0.3f, 50);
+        Loop("lava_loop", Bus.World, 0.45f, 0.4f, 0.8f);
+        D("lava_bubble", Bus.World, 0.4f, 3, 0.15f, 20).pitchJitter = 0.12f;
+        D("lava_sizzle", Bus.World, 0.75f, 2, 0.3f, 75);
+        D("loot_burst", Bus.World, 0.6f, 2, 0.2f, 60);
 
         // ---------------------------------------------------------------- items and the HUD
         foreach (var ui in new[] { "ui_click", "ui_hover", "ui_open", "ui_close", "notify", "pickup", "pickup_rare",
-                                   "key_get", "weapon_get", "recipe_get", "craft", "menu_start", "sting_death" })
+                                   "pickup_material", "key_get", "weapon_get", "recipe_get", "craft", "menu_start", "sting_death" })
         {
             var d = D(ui, Bus.UI, 0.6f, 2, 0.04f, 85);
             d.flat = true;
@@ -207,6 +219,10 @@ public static class SoundBank
         Get("ui_close").volume = 0.5f;
         Get("notify").volume = 0.5f;
         Get("pickup").pitchJitter = 0.03f;
+        // Eight materials burst from each skeleton, so their chime is soft and can overlap.
+        Get("pickup_material").volume = 0.45f;
+        Get("pickup_material").maxVoices = 3;
+        Get("pickup_material").cooldown = 0.06f;
         Get("pickup_rare").volume = 0.7f;
         foreach (var big in new[] { "key_get", "weapon_get", "craft", "menu_start", "sting_death" }) Get(big).volume = 0.85f;
         Get("recipe_get").volume = 0.7f;
