@@ -2,6 +2,7 @@ import { Router } from 'express';
 import argon2 from 'argon2';
 import { rateLimit } from 'express-rate-limit';
 import { pool } from '../lib/database.js';
+import { issuePlayerScoreGrant } from '../lib/multiplayerScoreAuthorization.js';
 
 const router = Router();
 
@@ -80,8 +81,7 @@ const loginLimiter = rateLimit({
     legacyHeaders: false
 });
 
-// LOGIN
-router.post('/login', loginLimiter, async (req, res) => {
+async function verifyCredentials(req, res, next) {
     const { username, password } = req.body ?? {};
 
     if (
@@ -115,33 +115,7 @@ router.post('/login', loginLimiter, async (req, res) => {
             });
         }
 
-        // Generate a fresh session after login.
-        req.session.regenerate((error) => {
-            if (error) {
-                return res.status(500).json({
-                    error: 'Unable to create session'
-                });
-            }
-
-            req.session.playerId = player.id;
-
-            req.session.save((error) => {
-                if (error) {
-                    return res.status(500).json({
-                        error: 'Unable to save session'
-                    });
-                }
-
-                return res.json({
-                    message: 'Login successful!',
-                    player: {
-                        id: player.id,
-                        username: player.username
-                    }
-                });
-            });
-        });
-
+        res.locals.verifiedPlayer = { id: player.id, username: player.username };
     } catch (error) {
         console.error('Login error:', error.message);
 
@@ -149,6 +123,40 @@ router.post('/login', loginLimiter, async (req, res) => {
             error: 'Unable to log in'
         });
     }
+
+    next();
+}
+
+export const verifyMultiplayerCredentials = [loginLimiter, verifyCredentials, (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const player = res.locals.verifiedPlayer;
+    return res.json({ player, scoreGrant: issuePlayerScoreGrant(player.id) });
+}];
+
+// LOGIN
+router.post('/login', loginLimiter, verifyCredentials, (req, res) => {
+    const player = res.locals.verifiedPlayer;
+
+    // Generate a fresh session after login.
+    req.session.regenerate((error) => {
+        if (error) {
+            return res.status(500).json({
+                error: 'Unable to create session'
+            });
+        }
+
+        req.session.playerId = player.id;
+
+        req.session.save((error) => {
+            if (error) {
+                return res.status(500).json({
+                    error: 'Unable to save session'
+                });
+            }
+
+            return res.json({ message: 'Login successful!', player });
+        });
+    });
 });
 
 // GET CURRENT PLAYER

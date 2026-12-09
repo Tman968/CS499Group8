@@ -12,6 +12,8 @@ public class GameInitializer : MonoBehaviour
     [Tooltip("Drag any objects or UI elements here that should ONLY appear in single-player and disappear in multiplayer.")]
     public GameObject[] singlePlayerObjects;
 
+    internal bool MultiplayerInitialized { get; private set; }
+
     private void Awake()
     {
         bool isMultiplayer = GameModeManager.IsMultiplayer;
@@ -51,5 +53,7 @@ public class GameInitializer : MonoBehaviour
                 }
             }
         }
+
+        MultiplayerInitialized = isMultiplayer && player2Object != null && player2Object.activeInHierarchy;
     }
 }

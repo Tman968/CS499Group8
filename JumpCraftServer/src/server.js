@@ -1,8 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import { pool } from './lib/database.js';
-import authRouter from './routes/auth.js';
+import authRouter, { verifyMultiplayerCredentials } from './routes/auth.js';
 import scoresRouter from './routes/scores.js';
+import multiplayerScoresRouter from './routes/multiplayerScores.js';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 
@@ -30,6 +31,9 @@ if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
 }
 
+// Player 2 credential checks do not read, create, or refresh website sessions.
+app.post('/api/auth/verify-player', verifyMultiplayerCredentials);
+
 app.use(session({
     store: new PgSession({
         pool,
@@ -54,6 +58,7 @@ app.use(session({
 
 // Creates first authentication route for registering and logging in users
 app.use('/api/auth', authRouter);
+app.use('/api/scores/multiplayer', multiplayerScoresRouter);
 app.use('/api/scores', scoresRouter);
 
 // Test API endpoint

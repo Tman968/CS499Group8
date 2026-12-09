@@ -11,9 +11,7 @@ const menuItems = [
   { name: "Play", path: "/" },
   { name: "Friends", path: "/friends" },
   { name: "Statistics", path: "/statistics" },
-  { name: "Achievements", path: "/achievements" },
   { name: "Profile", path: "/profile" },
-  { name: "Settings", path: "/settings" },
 ];
 
 const pageTitles = {
