@@ -6,6 +6,7 @@
     <title>Unity Web Player | JumpCraftGame</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
+    <script src="TemplateData/jumpcraft-bridge.js"></script>
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
@@ -137,12 +138,18 @@
                 document.querySelector("#unity-fullscreen-button").onclick = () => {
                   unityInstance.SetFullscreen(1);
                 };
+                window.jumpCraftWebGLBridge.attachUnity(unityInstance);
 
               }).catch((message) => {
+                window.jumpCraftWebGLBridge.failInitialization();
                 alert(message);
               });
             };
 
+      script.onerror = () => {
+        window.jumpCraftWebGLBridge.failInitialization();
+        unityShowBanner("Could not load the Unity WebGL loader.", "error");
+      };
       document.body.appendChild(script);
 
     </script>

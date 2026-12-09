@@ -88,7 +88,7 @@ public class HUDManager : MonoBehaviour
             hasKey = true;
             if (ItemNotificationPopup.Instance != null)
             {
-                ItemNotificationPopup.Instance.TriggerPopup($"Player {playerID} Acquired Exit Key!");
+                ItemNotificationPopup.Instance.TriggerPopup($"{GameModeManager.GetPlayerDisplayName(playerID)} Acquired Exit Key!");
             }
         }
         else if (cleanID == "skullwand" || cleanID == "item3")
@@ -114,9 +114,11 @@ public class HUDManager : MonoBehaviour
 
         if (ItemNotificationPopup.Instance != null)
         {
-            // Kept short to fit the popup: "Fire Staff crafted!" or, in co-op, "P2 got Ice Staff!".
             string staff = ElementalItems.StaffName(element);
-            ItemNotificationPopup.Instance.TriggerPopup(GameModeManager.IsMultiplayer ? $"P{playerID} got {staff}!" : $"{staff} crafted!");
+            string notification = GameModeManager.IsMultiplayer
+                ? $"{GameModeManager.GetPlayerDisplayName(playerID)} got {staff}!"
+                : $"{staff} crafted!";
+            ItemNotificationPopup.Instance.TriggerPopup(notification);
         }
     }
 

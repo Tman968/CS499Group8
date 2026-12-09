@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext";
 
-export default function AccountPage() {
+export default function AccountPage({ onSignIn, onPlayAsGuest, verifyCredentials }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -20,6 +20,8 @@ export default function AccountPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const signInLabel = verifyCredentials ? "Sign In" : "Log In";
+  const formMessage = message || (!verifyCredentials && sessionError);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -27,22 +29,29 @@ export default function AccountPage() {
     setMessage("");
 
     try {
-      if (registering) {
+      if (verifyCredentials) {
+        await verifyCredentials(username, password);
+      } else if (registering) {
         await register(username, password);
         setRegistering(false);
         setMessage("Account created! Please log in.");
       } else {
         await login(username, password);
-        const requested = location.state?.from;
 
-        const destination =
-          typeof requested === "string" &&
-          requested.startsWith("/") &&
-          !requested.startsWith("//")
-            ? requested
-            : "/";
+        if (onSignIn) {
+          onSignIn();
+        } else {
+          const requested = location.state?.from;
 
-        navigate(destination, { replace: true });
+          const destination =
+            typeof requested === "string" &&
+            requested.startsWith("/") &&
+            !requested.startsWith("//")
+              ? requested
+              : "/";
+
+          navigate(destination, { replace: true });
+        }
       }
 
       setPassword("");
@@ -68,11 +77,20 @@ export default function AccountPage() {
     }
   }
 
+  function handlePlayAsGuest() {
+    setMessage("");
+    try {
+      onPlayAsGuest();
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
   if (checkingSession) {
     return <p>Checking account session...</p>;
   }
 
-  if (player) {
+  if (player && !verifyCredentials) {
     return (
       <section className="jc-account">
         <h2>JumpCraft Account</h2>
@@ -134,25 +152,32 @@ export default function AccountPage() {
             ? "Please wait..."
             : registering
               ? "Create Account"
-              : "Log In"}
+              : signInLabel}
         </button>
       </form>
 
-      <button
-        type="button"
-        onClick={() => {
-          setRegistering(!registering);
-          setMessage("");
-          setPassword("");
-        }}
-      >
-        {registering
-          ? "Already have an account? Log in"
-          : "Don't have an account? Register"}
-      </button>
+      {!verifyCredentials && (
+        <button
+          type="button"
+          disabled={Boolean(onSignIn) && loading}
+          onClick={() => {
+            setRegistering(!registering);
+            setMessage("");
+            setPassword("");
+          }}
+        >
+          {registering
+            ? "Already have an account? Log in"
+            : "Don't have an account? Register"}
+        </button>
+      )}
 
-      {(message || sessionError) && (
-        <p role="status">{message || sessionError}</p>
+      {formMessage && <p role="status">{formMessage}</p>}
+
+      {onPlayAsGuest && (
+        <button type="button" className="play-as-guest" onClick={handlePlayAsGuest} disabled={loading}>
+          Play as Guest
+        </button>
       )}
     </section>
   );

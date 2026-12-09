@@ -1,0 +1,5 @@
+{
+    "name": "JumpCraft.PlayModeTests",
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}
