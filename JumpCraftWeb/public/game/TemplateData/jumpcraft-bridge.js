@@ -40,7 +40,12 @@
             players.push({ id, displayName, identityType });
         }
 
-        return players[0].id.toLowerCase() === players[1].id.toLowerCase() ? null : { players };
+        if (players[0].id.toLowerCase() === players[1].id.toLowerCase()) return null;
+
+        const { runId } = configuration;
+        if (runId === undefined) return { players };
+        if (typeof runId !== "string" || !uuidPattern.test(runId)) return null;
+        return { players, runId: runId.toLowerCase() };
     }
 
     function errorMessage(requestId, code) {
