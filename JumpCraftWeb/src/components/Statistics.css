@@ -1,10 +1,64 @@
+.site-frame:has(.statistics-page) {
+  min-height: 100dvh;
+  background-color: #35373b;
+  color: #ededee;
+}
+
+.site-frame:has(.statistics-page) .site-title,
+.statistics-page h2 {
+  color: #fff;
+}
+
 .statistics-page {
   max-width: 48rem;
   margin-inline: auto;
 }
 
-.statistics-page h2 {
-  font-size: 30px;
+.statistics-art {
+  display: none;
+}
+
+@media (min-width: 62rem) {
+  .statistics-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 48rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(12px, 2vw, 32px);
+  }
+
+  .statistics-page {
+    margin-inline: 0;
+  }
+
+  .statistics-art {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .statistics-art img {
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+
+  .statistics-art-wizard {
+    width: 8rem;
+  }
+
+  .statistics-art-skeleton {
+    width: 6.5rem;
+  }
+
+  .statistics-art-wand {
+    width: 3rem;
+  }
+
+  .statistics-art-rune-slab {
+    width: 9rem;
+  }
 }
 
 .statistics-summary {
@@ -39,12 +93,12 @@
 .statistics-history th,
 .statistics-history td {
   padding: 0.75rem;
-  border-bottom: 1px solid #d9e5ee;
+  border-bottom: 1px solid #565b62;
 }
 
 .statistics-history th {
-  background-color: #addcff;
-  color: #222;
+  background-color: #454950;
+  color: #fff;
 }
 
 .statistics-history :is(th, td):last-child {

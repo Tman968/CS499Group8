@@ -11,7 +11,6 @@ const menuItems = [
   { name: "Play", path: "/" },
   { name: "Friends", path: "/friends" },
   { name: "Statistics", path: "/statistics" },
-  { name: "Profile", path: "/profile" },
 ];
 
 const pageTitles = {
@@ -66,12 +65,19 @@ function Layout() {
 
         <h1 className="site-title">{title}</h1>
 
-        <NavLink
-          to={isProfile ? "/" : player ? "/profile" : "/login"}
-          className={`profile-button ${isProfile ? "home-button" : ""}`}
-        >
-          {isProfile ? "Lobby" : player?.username ?? "Log In"}
-        </NavLink>
+        {player ? (
+          <button
+            type="button"
+            className="header-action logout-button"
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
+        ) : (
+          <NavLink to="/login" className="header-action">
+            Log In
+          </NavLink>
+        )}
       </header>
 
       {menuOpen && (
@@ -109,15 +115,7 @@ function Layout() {
               ))}
             </nav>
 
-            {player ? (
-              <button
-                type="button"
-                className="sidebar-link logout"
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
-            ) : (
+            {!player && (
               <NavLink
                 to="/login"
                 className="sidebar-link"
@@ -126,15 +124,12 @@ function Layout() {
                 Log In
               </NavLink>
             )}
-
-            {logoutError && (
-              <p role="alert">{logoutError}</p>
-            )}
           </aside>
         </>
       )}
 
       <main className="site-content">
+        {logoutError && <p role="alert">{logoutError}</p>}
         <Outlet />
       </main>
     </div>

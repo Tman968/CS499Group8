@@ -16,7 +16,7 @@
 }
 
 .menu-button,
-.profile-button {
+.header-action {
   border: 2px solid #222;
   border-radius: 13px;
   background-color: #addcff;
@@ -31,7 +31,7 @@
   font-size: 32px;
 }
 
-.profile-button {
+.header-action {
   justify-self: end;
   min-width: 130px;
   min-height: 60px;
@@ -39,11 +39,12 @@
   display: grid;
   place-items: center;
   text-decoration: none;
+  font-family: inherit;
   font-size: 19px;
 }
 
-.home-button {
-  background-color: #b1f1bd;
+.logout-button {
+  background-color: #ffcccc;
 }
 
 /* Hamburger sidebar */
@@ -100,24 +101,12 @@
   text-align: center;
 }
 
-button.sidebar-link {
-  width: 100%;
-  font-family: inherit;
-  font-size: 23px;
-  text-align: center;
-  cursor: pointer;
-}
-
 .sidebar-link:hover {
   background-color: #d9e5ee;
 }
 
 .sidebar-link.active {
   background-color: #b1f1bd;
-}
-
-.sidebar-link.logout {
-  background-color: #ffcccc;
 }
 
 /* Individual pages */
@@ -135,14 +124,17 @@ button.sidebar-link {
   font-size: 30px;
 }
 
-/* Login placeholder */
+/* Login */
 
 .login-page {
+  min-height: 100dvh;
   text-align: center;
   padding: 30px;
+  background: #100d1e url('/images/login_backsplash.png') 90% center / cover no-repeat;
 }
 
 .login-page h1 {
+  color: #fff;
   font-size: 56px;
 }
 
@@ -152,7 +144,7 @@ button.sidebar-link {
   padding: 40px;
   border: 2px dashed #222;
   border-radius: 20px;
-  background-color: #e9ecef;
+  background-color: #c2cbd4;
 }
 
 .login-panel .play-as-guest {
@@ -172,7 +164,7 @@ button.sidebar-link {
     height: 50px;
   }
 
-  .profile-button {
+  .header-action {
     min-width: 70px;
     min-height: 50px;
     padding: 8px;
@@ -223,19 +215,6 @@ button.sidebar-link {
 .sprite-test-button:disabled {
   cursor: wait;
   opacity: 0.65;
-}
-
-.lobby-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
-.multiplayer-identity {
-  padding: 8px 14px;
-  border-radius: 8px;
-  background-color: #222;
 }
 
 .multiplayer-lobby {
@@ -402,7 +381,7 @@ button.sidebar-link {
   padding: 24px;
   border: 2px solid #222;
   border-radius: 20px;
-  background-color: #e9ecef;
+  background-color: #c2cbd4;
   color: #222;
 }
 
@@ -446,11 +425,12 @@ button.sidebar-link {
   color: white;
 
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
 
   margin: 0;
-  padding: 0;
+  padding: 112px 0 20px;
   box-sizing: border-box;
+  overflow-y: auto;
 
   background-image: url('/images/lobby-background.png');
   background-size: cover;
@@ -460,20 +440,13 @@ button.sidebar-link {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 20px;
 
   z-index: 0;
 }
 
-.lobby-page:has(.multiplayer-lobby, .multiplayer-game) {
-  height: 100dvh;
-  padding: 112px 0 20px;
-  overflow-y: auto;
-  justify-content: safe center;
-}
-
-.lobby-page:has(.multiplayer-lobby) > h2 {
+.lobby-page > h2 {
   margin: 0;
 }
 

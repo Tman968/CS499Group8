@@ -6,6 +6,8 @@ import scoresRouter from './routes/scores.js';
 import multiplayerScoresRouter from './routes/multiplayerScores.js';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
+import playersRouter from './routes/players.js';
+import friendsRouter from './routes/friends.js';
 
 const app = express();
 const PORT = 3001;
@@ -60,6 +62,8 @@ app.use(session({
 app.use('/api/auth', authRouter);
 app.use('/api/scores/multiplayer', multiplayerScoresRouter);
 app.use('/api/scores', scoresRouter);
+app.use('/api/players', playersRouter);
+app.use('/api/friends', friendsRouter);
 
 // Test API endpoint
 app.get('/api/health', (req, res) => {

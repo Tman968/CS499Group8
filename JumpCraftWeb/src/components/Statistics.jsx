@@ -11,7 +11,19 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 export default function Statistics() {
   const { player, expireSession } = useAuth();
 
-  return <PlayerStatistics key={player.id} player={player} expireSession={expireSession} />;
+  return (
+    <div className="statistics-layout">
+      <div className="statistics-art">
+        <img className="statistics-art-wizard" src="/images/Wizard.png" alt="" width="34" height="50" />
+        <img className="statistics-art-skeleton" src="/images/Skeleton.png" alt="" width="26" height="47" />
+      </div>
+      <PlayerStatistics key={player.id} player={player} expireSession={expireSession} />
+      <div className="statistics-art">
+        <img className="statistics-art-wand" src="/images/SkullWand.png" alt="" width="51" height="231" />
+        <img className="statistics-art-rune-slab" src="/images/RuneLift.png" alt="" width="40" height="15" />
+      </div>
+    </div>
+  );
 }
 
 function PlayerStatistics({ player, expireSession }) {
@@ -41,8 +53,7 @@ function PlayerStatistics({ player, expireSession }) {
   const stats = currentResult?.stats;
 
   return (
-    <section className="statistics-page" aria-labelledby="statistics-title">
-      <h2 id="statistics-title">Statistics</h2>
+    <div className="statistics-page">
       {!currentResult && <p role="status">Loading statistics…</p>}
       {currentResult?.error && (
         <p role="alert">Unable to load statistics. {currentResult.error}</p>
@@ -63,7 +74,7 @@ function PlayerStatistics({ player, expireSession }) {
             <p>You haven’t completed any games yet.</p>
           ) : (
             <>
-              <h3 id="recent-games">Recent games</h3>
+              <h2 id="recent-games">Recent games</h2>
               <table className="statistics-history" aria-labelledby="recent-games">
                 <thead>
                   <tr>
@@ -84,6 +95,6 @@ function PlayerStatistics({ player, expireSession }) {
           )}
         </>
       )}
-    </section>
+    </div>
   );
 }

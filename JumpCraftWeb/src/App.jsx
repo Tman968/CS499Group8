@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Routes, Route, Navigate, Link, useLocation, useNavigate } from "react-router";
+import { Routes, Route, Navigate, useNavigate } from "react-router";
 import Layout from "./components/Layout";
 import AccountPage from "./components/AccountPage";
 import "./App.css";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import RequireAuth from "./components/RequireAuth";
 import Statistics from "./components/Statistics";
+import FriendsPage from "./components/FriendsPage";
 import { apiRequest } from "./lib/apiRequest";
 import { connectLocalMultiplayer } from "./lib/localMultiplayerLaunch";
 import { connectMultiplayerScore } from "./lib/multiplayerScore";
@@ -25,7 +26,7 @@ function readGuestIdentity() {
       return guestIdentity(guest.id);
     }
   } catch {
-    // A missing or unreadable guest identity leaves multiplayer unselected.
+    // An unreadable guest identity requires a new sign-in or guest session.
   }
 
   return null;
@@ -46,94 +47,26 @@ function getOrCreateGuestIdentity() {
 
 function Home() {
   const { player, checkingSession } = useAuth();
-  const { state } = useLocation();
-  const navigate = useNavigate();
-  const [multiplayerMode, setMultiplayerMode] = useState(() => state?.enterGuestLobby ? "guest" : null);
   const [guest, setGuest] = useState(readGuestIdentity);
-  const authDialog = useRef(null);
-  const showAuth = multiplayerMode === "choosing" && !player;
-  const lobbyPlayer = multiplayerMode === "account"
-    ? player
-    : multiplayerMode === "guest" && !checkingSession ? player ?? guest : null;
-
-  useEffect(() => {
-    if (!showAuth) return;
-
-    const dialog = authDialog.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [showAuth]);
-
-  function selectMultiplayer() {
-    if (player) {
-      setMultiplayerMode("account");
-      return;
-    }
-    setMultiplayerMode(guest ? "guest" : "choosing");
-  }
+  const lobbyPlayer = player ?? guest;
 
   function playAsGuest() {
     setGuest(getOrCreateGuestIdentity());
-    setMultiplayerMode("guest");
-  }
-
-  function leaveLobby() {
-    setMultiplayerMode(null);
-    if (state?.enterGuestLobby) {
-      navigate("/", { replace: true });
-    }
   }
 
   return (
     <section className="placeholder-page lobby-page">
       <h2>Player Lobby</h2>
 
-      {lobbyPlayer ? (
-        <MultiplayerLobby
-          key={lobbyPlayer.id}
-          playerOne={lobbyPlayer}
-          onBack={leaveLobby}
-        />
+      {checkingSession ? (
+        <p role="status">Checking account session...</p>
+      ) : lobbyPlayer ? (
+        <MultiplayerLobby key={lobbyPlayer.id} playerOne={lobbyPlayer} />
       ) : (
-        <div className="lobby-actions">
-          <Link to="/play" className="sprite-test-button">
-            Play JumpCraft
-          </Link>
-          <button
-            type="button"
-            className="sprite-test-button"
-            onClick={selectMultiplayer}
-            disabled={checkingSession}
-          >
-            Multiplayer
-          </button>
+        <div className="multiplayer-auth">
+          <AccountPage onPlayAsGuest={playAsGuest} />
         </div>
       )}
-
-      {!checkingSession && !lobbyPlayer && !player && guest && (
-        <p className="multiplayer-identity" role="status">
-          Playing as <strong>{guest.displayName}</strong>
-        </p>
-      )}
-
-      <dialog
-        ref={authDialog}
-        className="multiplayer-auth"
-        aria-labelledby="multiplayer-auth-title"
-        onCancel={(event) => {
-          event.preventDefault();
-          setMultiplayerMode(null);
-        }}
-      >
-        <h2 id="multiplayer-auth-title">Multiplayer</h2>
-        {showAuth && (
-          <AccountPage
-            onSignIn={() => setMultiplayerMode((mode) => mode === "choosing" ? "account" : mode)}
-            onPlayAsGuest={playAsGuest}
-          />
-        )}
-        <button type="button" onClick={() => setMultiplayerMode(null)}>Cancel</button>
-      </dialog>
     </section>
   );
 }
@@ -165,7 +98,7 @@ function LobbyPlayerCard({ player, label, children }) {
   );
 }
 
-function MultiplayerLobby({ playerOne, onBack }) {
+function MultiplayerLobby({ playerOne }) {
   const [playerTwo, setPlayerTwo] = useState(null);
   const [addingPlayer, setAddingPlayer] = useState(false);
   const [launch, setLaunch] = useState(null);
@@ -301,9 +234,6 @@ function MultiplayerLobby({ playerOne, onBack }) {
       >
         Play
       </button>
-      <button type="button" className="lobby-back-button" onClick={onBack}>
-        Back
-      </button>
     </section>
   );
 }
@@ -436,7 +366,7 @@ function Login() {
 
   function playAsGuest() {
     getOrCreateGuestIdentity();
-    navigate("/", { replace: true, state: { enterGuestLobby: true } });
+    navigate("/", { replace: true });
   }
 
   return (
@@ -582,7 +512,7 @@ function App() {
         {/* Protected JumpCraft pages */}
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
-            <Route path="/friends" element={<PlaceholderPage name="Friends" />} />
+            <Route path="/friends" element={<FriendsPage />} />
             <Route path="/statistics" element={<Statistics />} />
             <Route path="/achievements" element={<PlaceholderPage name="Achievements" />} />
             <Route path="/profile" element={<PlaceholderPage name="Profile" />} />
